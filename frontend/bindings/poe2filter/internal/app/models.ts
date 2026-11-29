@@ -634,9 +634,9 @@ export interface SpeedrunDeathArea {
 }
 
 /**
- * SpeedrunRunView is a run as the tracker and the box show it. Start and
- * End are Unix ms (End 0 while it runs); New is a run whose character no
- * line named yet.
+ * SpeedrunRunView is a run as the tracker and the box show it. Start, End
+ * and Last (the character last seen in it) are Unix ms (End 0 while it
+ * runs); New is a run whose character no line named yet.
  */
 export interface SpeedrunRunView {
     "id": string;
@@ -644,6 +644,7 @@ export interface SpeedrunRunView {
     "class": string;
     "start": number;
     "end": number;
+    "last": number;
     "done": boolean;
     "new": boolean;
     "real": number;

@@ -41,8 +41,8 @@ type Run struct {
 // Done tells whether the run reached the end of the campaign.
 func (r *Run) Done() bool { return !r.End.IsZero() }
 
-// lastAt is the time of the run's latest event.
-func (r *Run) lastAt() time.Time {
+// LastAt is when the run's character was last seen in it.
+func (r *Run) LastAt() time.Time {
 	if n := len(r.Events); n > 0 {
 		return r.Events[n-1].At
 	}
@@ -237,7 +237,7 @@ func (b *Book) guess(buf []Event) *Run {
 	}
 	var exact, same []*Run
 	for _, r := range b.Runs {
-		if r.Done() || first.At.Before(r.lastAt()) || first.At.Sub(r.lastAt()) > guessWithin {
+		if r.Done() || first.At.Before(r.LastAt()) || first.At.Sub(r.LastAt()) > guessWithin {
 			continue
 		}
 		if r.lastArea() == first.Area {

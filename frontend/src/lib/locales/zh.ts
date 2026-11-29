@@ -855,6 +855,8 @@ export const zh: Record<string, string> = {
   'speedrun.expand': '框內顯示分段',
   'speedrun.collapse': '框內只顯示時鐘',
   'speedrun.newChar': '新角色',
+  'speedrun.showAll': '顯示全部（+{0}）',
+  'speedrun.showRecent': '只顯示最近 7 天',
   'speedrun.levelShort': 'Lv {0}',
   'speedrun.finished': '劇情完成',
   'speedrun.realShort': '實際',

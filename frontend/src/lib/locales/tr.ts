@@ -868,6 +868,8 @@ export const tr: Record<string, string> = {
   'speedrun.expand': 'Kutuda split\'leri göster',
   'speedrun.collapse': 'Kutuda yalnız saat',
   'speedrun.newChar': 'Yeni karakter',
+  'speedrun.showAll': 'Tümünü göster (+{0})',
+  'speedrun.showRecent': 'Yalnız son 7 gün',
   'speedrun.levelShort': 'Lv {0}',
   'speedrun.finished': 'Campaign bitti',
   'speedrun.realShort': 'gerçek',

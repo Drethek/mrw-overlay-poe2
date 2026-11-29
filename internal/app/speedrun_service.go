@@ -56,15 +56,16 @@ type SpeedrunDeathArea struct {
 	Count int    `json:"count"`
 }
 
-// SpeedrunRunView is a run as the tracker and the box show it. Start and
-// End are Unix ms (End 0 while it runs); New is a run whose character no
-// line named yet.
+// SpeedrunRunView is a run as the tracker and the box show it. Start, End
+// and Last (the character last seen in it) are Unix ms (End 0 while it
+// runs); New is a run whose character no line named yet.
 type SpeedrunRunView struct {
 	ID       string  `json:"id"`
 	Char     string  `json:"char"`
 	Class    string  `json:"class"`
 	Start    int64   `json:"start"`
 	End      int64   `json:"end"`
+	Last     int64   `json:"last"`
 	Done     bool    `json:"done"`
 	New      bool    `json:"new"`
 	Real     float64 `json:"real"`
@@ -192,7 +193,7 @@ func areaName(id string) string {
 
 func speedrunRunView(r *speedrun.Run, st speedrun.Stats) SpeedrunRunView {
 	v := SpeedrunRunView{
-		ID: r.ID, Char: r.Char, Class: r.Class, Start: r.Start.UnixMilli(), Done: r.Done(), New: r.Char == "",
+		ID: r.ID, Char: r.Char, Class: r.Class, Start: r.Start.UnixMilli(), Last: r.LastAt().UnixMilli(), Done: r.Done(), New: r.Char == "",
 		Real: st.Real, Loadless: st.Loadless, Load: st.Load, Deaths: st.Deaths, Level: st.Level,
 		Live: st.Live, Area: areaName(st.Area), AreaKind: speedrun.KindOf(st.Area), Act: st.Act, Acts: []SpeedrunActView{},
 	}

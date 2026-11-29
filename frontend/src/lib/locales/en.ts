@@ -898,6 +898,8 @@ export const en: Record<string, string> = {
   'speedrun.expand': 'Show splits in the box',
   'speedrun.collapse': 'Clock only in the box',
   'speedrun.newChar': 'New character',
+  'speedrun.showAll': 'Show all (+{0})',
+  'speedrun.showRecent': 'Only the last 7 days',
   'speedrun.levelShort': 'Lv {0}',
   'speedrun.finished': 'Campaign done',
   'speedrun.realShort': 'real',

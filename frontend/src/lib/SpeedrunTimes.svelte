@@ -24,7 +24,20 @@
   let placeError = $state('')
   let deleting = $state('')
 
-  const run = $derived(runs?.find((r) => r.id === picked) ?? runs?.[0] ?? null)
+  // The list shows the characters played in the last week (and the one
+  // picked); the rest open with "Show all".
+  const recentMs = 7 * 24 * 3600 * 1000
+  let showAll = $state(false)
+  // With none played in the last week, the one played last.
+  const recent = $derived.by(() => {
+    const list = runs ?? []
+    const out = list.filter((r) => r.live || r.new || r.id === picked || r.last >= runsAt - recentMs)
+    if (out.length === 0 && list.length > 0) out.push(list.reduce((a, b) => (b.last > a.last ? b : a)))
+    return out
+  })
+  const hidden = $derived((runs?.length ?? 0) - recent.length)
+  const shown = $derived(showAll ? (runs ?? []) : recent)
+  const run = $derived(runs?.find((r) => r.id === picked) ?? shown[0] ?? null)
   const clocks = $derived(run ? liveClocks(run, runsAt, now) : null)
   const acts = $derived(run?.acts ?? [])
   const segs = $derived(segments(acts))
@@ -127,13 +140,16 @@
   <div class="card"><p class="muted">{status?.read ? t('speedrun.none') : t('speedrun.noLog')}</p></div>
 {:else}
   <div class="runs">
-    {#each runs as r (r.id)}
+    {#each shown as r (r.id)}
       <button class:on={run?.id === r.id} onclick={() => (picked = r.id)}>
         <span lang="en">{runLabel(r)}</span>
         {#if r.done}<span class="tag done">{t('speedrun.done')}</span>{:else if r.live}<span class="tag live">{t('speedrun.live')}</span>{/if}
         {#if best?.pb === r.id}<span class="tag pb">PB</span>{/if}
       </button>
     {/each}
+    {#if hidden > 0}
+      <button class="more" onclick={() => (showAll = !showAll)}>{showAll ? t('speedrun.showRecent') : t('speedrun.showAll', String(hidden))}</button>
+    {/if}
   </div>
 
   {#if run && clocks}
@@ -271,6 +287,10 @@
   .runs button.on {
     border-color: var(--gold);
     color: var(--gold-bright);
+  }
+  .runs button.more {
+    border-style: dashed;
+    color: var(--text-2);
   }
   .tag {
     font-size: 10.5px;
