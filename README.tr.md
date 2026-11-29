@@ -107,6 +107,8 @@ Oyunun üstünde küçük bir kutu, bulunduğun Campaign bölgesinde nelere dikk
 ### Campaign speedrun
 Her karakterin Campaign'i oyunun log dosyasından Act Act ölçülür: bölgelerde, town'da, trial'da ve hideout'ta geçen süre, yükleme ekranları, ölümler ve seviye. Her Act'in split'i en iyi koşunla karşılaştırılır, her Act'teki en iyi bölümün altın renkle işaretlenir. İsteğe bağlı oyun üstü kutu koşunun saatini ve ne kadar önde ya da geride olduğunu gösterir; Alt+T her Act'in split'ini açar. Kutu yalnız bir Campaign koşusu sürerken görünür.
 
+<p align="center"><img src="docs/speedrun-times.png" alt="Takip penceresinde Campaign koşu süreleri" width="480"> <img src="docs/speedrun-box.png" alt="Oyunun üstünde speedrun kutusu, her Act'in split'iyle" width="320"></p>
+
 ### Paylaşılan filtre profilleri
 League start, Expedition farmı ya da sıkı bir endgame filtresi için ayrı ayarlar tut, tek tıkla aralarında geçiş yap. Profilini yayınla, başkaları takip etsin; ya da diğer oyuncuların paylaştıklarına göz at, en çok takip edilenler en üstte. Takip ettiğin profil, sahibi değiştirdikçe kendiliğinden güncellenir.
 
