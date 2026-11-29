@@ -226,9 +226,13 @@ func (b *Book) guess(buf []Event) *Run {
 	}
 	first := buf[i]
 	act := ActOf(first.Area)
-	if act == "" {
-		// Hideouts are the account's, shared by its characters: one
-		// coming back to a hideout may be any of them.
+	if act == "" || KindOf(first.Area) != KindWorld {
+		// Hideouts are the account's, and every character comes back
+		// to the towns: one logging in there may be any of them.
+		return nil
+	}
+	if slices.ContainsFunc(buf, func(e Event) bool { return e.Kind == EventArea && EndsCampaign(e.Area) }) {
+		// A character past the campaign; a guess never ends a run.
 		return nil
 	}
 	var exact, same []*Run

@@ -148,6 +148,50 @@ func TestSliceWithoutNameGoesOnWhereItLeftOff(t *testing.T) {
 	if b.Runs[0].Done() {
 		t.Fatal("a slice from the hideout ended the run")
 	}
+	// Nor one from a campaign area that then goes into a map.
+	appendLog(t, &b, path, logLines{
+		"30:00 open",
+		"30:10 area G1_3",
+		"31:10 area MapWaywardIsle",
+		"32:10 close",
+	})
+	if b.Runs[0].Done() {
+		t.Fatal("a guessed slice ended the run")
+	}
+}
+
+// Another character, past the campaign, logs in at the town the run was
+// left in: its time is not the run's, and the run shows no more.
+func TestOtherCharacterInTheSameTown(t *testing.T) {
+	var b Book
+	path := readLog(t, &b, logLines{
+		"00:00 open",
+		"00:05 login",
+		"00:10 area G1_1",
+		"00:20 Hero (Ranger) is now level 2",
+		"01:10 area G1_town",
+		"05:00 login",
+		"05:10 area G1_town",
+		"05:20 area HideoutShrine",
+	})
+	if r, pending := b.Current(); r != nil {
+		t.Fatalf("current %s with %d pending, want none", r.ID, len(pending))
+	}
+	appendLog(t, &b, path, logLines{"30:00 close"})
+	st := b.Runs[0].Stats(nil, time.Now(), false)
+	if st.Real != 290 {
+		t.Fatalf("real %v, want 290", st.Real)
+	}
+	// Back on the run's character: it shows again once named.
+	appendLog(t, &b, path, logLines{
+		"40:00 open",
+		"40:05 login",
+		"40:10 area G1_town",
+		"41:10 Hero has been slain.",
+	})
+	if r, _ := b.Current(); r == nil || r.Char != "Hero" {
+		t.Fatalf("current %+v, want Hero's run", r)
+	}
 }
 
 func TestCharacterSelectionSplitsTheLog(t *testing.T) {
