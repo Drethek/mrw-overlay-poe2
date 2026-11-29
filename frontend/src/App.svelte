@@ -1698,6 +1698,8 @@
                         <p class="desc hint">{t('expedition.resetHotkeyHint')}</p>
                         <label class="field stack"><span>{t('tracker.hotkey')}</span><HotkeyInput label={t('tracker.hotkey')} bind:value={overlaySettings.tracker_hotkey} onchange={queueOverlaySave} /></label>
                         <p class="desc hint">{t('tracker.hotkeyHint')}</p>
+                        <label class="field stack"><span>{t('speedrun.hotkey')}</span><HotkeyInput label={t('speedrun.hotkey')} bind:value={overlaySettings.speedrun_hotkey} onchange={queueOverlaySave} /></label>
+                        <p class="desc hint">{t('speedrun.hotkeyHint')}</p>
                         <div class="field stack">
                           <span>{t('invscan.mode')}</span>
                           <Segmented

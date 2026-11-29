@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,6 +24,7 @@ import (
 	"poe2filter/internal/overlay"
 	"poe2filter/internal/profileclient"
 	"poe2filter/internal/session"
+	"poe2filter/internal/speedrun"
 	"poe2filter/internal/trade"
 	"poe2filter/internal/tradehistory"
 	"poe2filter/internal/uitheme"
@@ -179,6 +181,12 @@ type AppService struct {
 	campaignBoxWindow application.Window
 	campaignArea      atomic.Value
 	campaignPlacing   atomic.Bool
+	// speedrun times each character's campaign from the game's log;
+	// speedrunBoxWindow shows the run's clock and splits over the game,
+	// speedrunPlacing is set while it is being dragged.
+	speedrun          *speedrun.Store
+	speedrunBoxWindow application.Window
+	speedrunPlacing   atomic.Bool
 	// boxDrag follows a box being dragged (DragBox); grips are the boxes'
 	// handles, by box name.
 	boxDrag boxDragState
@@ -211,6 +219,7 @@ func newAppService(meta Meta) *AppService {
 		},
 		expeditionLog: expeditionhistory.New(meta.DataDir),
 		lootLog:       lootlog.New(meta.DataDir),
+		speedrun:      speedrun.NewStore(meta.DataDir),
 	}
 	svc.setupGameLanguages()
 	// Only the overlay's user-started searches go out signed in; the
@@ -254,6 +263,7 @@ func (s *AppService) ServiceStartup(ctx context.Context, _ application.ServiceOp
 		s.loadInvScanIcons()
 		go s.autoScanLoop(ctx)
 		go s.farmLoop(ctx)
+		go s.speedrunLoop(ctx)
 		s.whispers.SetOnMerchant(s.merchantSpoke)
 		s.whispers.SetOnLoaded(s.loadingScreenOver)
 		s.whispers.SetOnArea(func(a overlay.Area) {
@@ -288,6 +298,9 @@ func (s *AppService) ServiceShutdown() error {
 	}
 	s.live.StopAll()
 	s.eng.Stop()
+	if err := s.speedrun.Flush(); err != nil {
+		log.Printf("speedrun: save: %v", err)
+	}
 	return nil
 }
 

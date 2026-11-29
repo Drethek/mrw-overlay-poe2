@@ -104,6 +104,9 @@ A small box over the game says what to watch for in the campaign area you are in
 
 <p align="center"><img src="docs/campaign-tracker.png" alt="Campaign tab in the tracker" width="640"></p>
 
+### Campaign speedrun
+Every character's campaign is timed from the game's log, act by act: time in areas, towns, trials and the hideout, loading screens, deaths and level. Each act's split is set against your best run, with your best segment for each act marked in gold. An optional box over the game shows the run's clock and how far ahead or behind you are; Alt+T opens every act's split. It only shows while a campaign run is on.
+
 ### Public filter profiles
 Keep separate setups for league start, Expedition farming or a strict endgame filter, and switch with one click. Publish a profile so other players can follow it, or browse what others shared, most followed first. A profile you follow updates itself when its author changes it.
 

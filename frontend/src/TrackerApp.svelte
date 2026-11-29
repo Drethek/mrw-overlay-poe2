@@ -17,6 +17,7 @@
   import Toggle from './lib/Toggle.svelte'
   import { BOX_ONLY, FIGURES, doubtText, duration, fieldLabel, fieldValue, liveTimes, signedShort, type FarmData } from './lib/farm'
   import { noteMark, say } from './lib/campaign'
+  import SpeedrunTimes from './lib/SpeedrunTimes.svelte'
 
   type Tab = 'sales' | 'expedition' | 'loot' | 'campaign'
   let tab = $state<Tab>('sales')
@@ -25,6 +26,8 @@
   let loot = $state<LootLogView | null>(null)
   let guide = $state<Guide | null>(null)
   let campaign = $state<CampaignStatusView | null>(null)
+  // The campaign tab shows the guide or the speedrun's times.
+  let campaignView = $state<'guide' | 'times'>('guide')
   // When the view arrived, for the quota countdown.
   let viewAt = $state(Date.now())
   let now = $state(Date.now())
@@ -400,48 +403,56 @@
 
   <section class="body">
     {#if tab === 'campaign'}
+      <div class="act-picker sub-tabs">
+        <button class:on={campaignView === 'guide'} onclick={() => (campaignView = 'guide')}>{t('speedrun.tabGuide')}</button>
+        <button class:on={campaignView === 'times'} onclick={() => (campaignView = 'times')}>{t('speedrun.tabTimes')}</button>
+      </div>
       {#if settings && !settings.enabled}
         <div class="card warn">
           <p>{t('campaign.needOverlay')}</p>
           <button onclick={() => AppService.ShowSettings('')}>{t('header.settings')}</button>
         </div>
       {/if}
-      <div class="card overlay-row">
-        <p class="muted small">{t('campaign.intro')}</p>
-        <Toggle checked={!!settings?.campaign_box} label={t('campaign.box')} hint={t('campaign.boxHint')} onchange={(v) => setCampaignBox(v)} />
-        {#if settings?.campaign_box}
-          <div class="place">
-            {#if campaign?.placing}
-              <span class="muted small">{t('tracker.placeHint')}</span>
-              <button class="primary" onclick={() => AppService.FinishCampaignBoxPlace(true)}>{t('tracker.placeSave')}</button>
-              <button onclick={() => AppService.FinishCampaignBoxPlace(false)}>{t('tracker.placeCancel')}</button>
-            {:else}
-              <button onclick={placeCampaign}>{t('tracker.place')}</button>
-              {#if campaignPlaceError === 'noGame'}<span class="muted small">{t('tracker.placeNoGame')}</span>{/if}
-            {/if}
-          </div>
-        {/if}
-      </div>
-      {#if guide}
-        <div class="act-picker">
-          {#each guide.acts ?? [] as act (act.id)}
-            <button class:on={actShown?.id === act.id} onclick={() => (actPicked = act.id)}>{say(act)}</button>
-          {/each}
+      {#if campaignView === 'times'}
+        <SpeedrunTimes overlayOn={!!settings?.enabled} />
+      {:else}
+        <div class="card overlay-row">
+          <p class="muted small">{t('campaign.intro')}</p>
+          <Toggle checked={!!settings?.campaign_box} label={t('campaign.box')} hint={t('campaign.boxHint')} onchange={(v) => setCampaignBox(v)} />
+          {#if settings?.campaign_box}
+            <div class="place">
+              {#if campaign?.placing}
+                <span class="muted small">{t('tracker.placeHint')}</span>
+                <button class="primary" onclick={() => AppService.FinishCampaignBoxPlace(true)}>{t('tracker.placeSave')}</button>
+                <button onclick={() => AppService.FinishCampaignBoxPlace(false)}>{t('tracker.placeCancel')}</button>
+              {:else}
+                <button onclick={placeCampaign}>{t('tracker.place')}</button>
+                {#if campaignPlaceError === 'noGame'}<span class="muted small">{t('tracker.placeNoGame')}</span>{/if}
+              {/if}
+            </div>
+          {/if}
         </div>
-        {#each actShown?.areas ?? [] as area (area.id)}
-          <div class="card campaign-area" class:here={campaign?.area?.id === area.id}>
-            <h3><span lang="en">{area.name}</span>{#if campaign?.area?.id === area.id}<span class="here-tag">{t('campaign.here')}</span>{/if}</h3>
-            <ul>
-              {#each area.notes ?? [] as note, i (i)}
-                <li class={note.kind}><span class="mark">{noteMark(note.kind)}</span><span>{say(note)}</span></li>
-              {/each}
-            </ul>
+        {#if guide}
+          <div class="act-picker">
+            {#each guide.acts ?? [] as act (act.id)}
+              <button class:on={actShown?.id === act.id} onclick={() => (actPicked = act.id)}>{say(act)}</button>
+            {/each}
           </div>
-        {/each}
-        <details class="campaign-credit muted small">
-          <summary>{t('campaign.credit')}</summary>
-          <pre>{guide.credit}</pre>
-        </details>
+          {#each actShown?.areas ?? [] as area (area.id)}
+            <div class="card campaign-area" class:here={campaign?.area?.id === area.id}>
+              <h3><span lang="en">{area.name}</span>{#if campaign?.area?.id === area.id}<span class="here-tag">{t('campaign.here')}</span>{/if}</h3>
+              <ul>
+                {#each area.notes ?? [] as note, i (i)}
+                  <li class={note.kind}><span class="mark">{noteMark(note.kind)}</span><span>{say(note)}</span></li>
+                {/each}
+              </ul>
+            </div>
+          {/each}
+          <details class="campaign-credit muted small">
+            <summary>{t('campaign.credit')}</summary>
+            <pre>{guide.credit}</pre>
+          </details>
+        {/if}
       {/if}
     {:else if tab === 'loot'}
       {#if !loot}

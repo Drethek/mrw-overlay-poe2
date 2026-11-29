@@ -107,6 +107,17 @@ type Settings struct {
 	CampaignCorner string  `json:"campaign_corner,omitempty"`
 	CampaignX      float64 `json:"campaign_x,omitempty"`
 	CampaignY      float64 `json:"campaign_y,omitempty"`
+	// SpeedrunBox shows the campaign's run clock and its splits over the
+	// game; it starts off. SpeedrunExpanded lists every act's split, else
+	// only the clock and the current act; SpeedrunHotkey switches between
+	// the two while the box is on. It shows at SpeedrunCorner, or where the
+	// player dragged it (SpeedrunX/Y as with the earnings overlay).
+	SpeedrunBox      bool    `json:"speedrun_box,omitempty"`
+	SpeedrunExpanded bool    `json:"speedrun_expanded,omitempty"`
+	SpeedrunHotkey   string  `json:"speedrun_hotkey"`
+	SpeedrunCorner   string  `json:"speedrun_corner,omitempty"`
+	SpeedrunX        float64 `json:"speedrun_x,omitempty"`
+	SpeedrunY        float64 `json:"speedrun_y,omitempty"`
 }
 
 // The loot box's lines, in the order it shows them: the scan's state, the
@@ -158,13 +169,19 @@ const (
 	defaultCampaignY = 0.22
 )
 
+// The speedrun box starts on the left, under the campaign box.
+const (
+	defaultSpeedrunX = 0.01
+	defaultSpeedrunY = 0.55
+)
+
 // DefaultExpeditionCorner keeps the Expedition box apart from the earnings.
 const DefaultExpeditionCorner = "top-left"
 
 // DefaultSettings leaves the overlay off: it registers a global shortcut and
 // sends keys to the game, so players opt in from Settings.
 func DefaultSettings() Settings {
-	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I"}
+	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", SpeedrunHotkey: "Alt+T"}
 }
 
 // DefaultLiveSound is a short chime distinct from the loot filter's drops.
@@ -190,7 +207,7 @@ func (s Settings) uses(key string) bool {
 // DistinctHotkeys reports whether every shortcut differs from the others.
 func (s Settings) DistinctHotkeys() error {
 	seen := map[string]bool{}
-	keys := []string{s.Hotkey, s.MarketHotkey, s.CraftHotkey, s.HideHotkey, s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.PanelHotkey}
+	keys := []string{s.Hotkey, s.MarketHotkey, s.CraftHotkey, s.HideHotkey, s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey, s.PanelHotkey}
 	for _, c := range s.Commands {
 		keys = append(keys, c.Hotkey)
 	}
@@ -291,6 +308,12 @@ func (s *Settings) Normalize() {
 		// keeps it.
 		s.InventoryScanHotkey = ""
 	}
+	s.SpeedrunHotkey = strings.TrimSpace(s.SpeedrunHotkey)
+	if strings.EqualFold(s.SpeedrunHotkey, "Alt+T") && (s.uses("Alt+T") || slices.ContainsFunc([]string{s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey}, func(k string) bool { return strings.EqualFold(k, "Alt+T") })) {
+		// As with Alt+Q: a player who already gave Alt+T to something else
+		// keeps it.
+		s.SpeedrunHotkey = ""
+	}
 	if s.Commands == nil {
 		s.Commands = DefaultChatCommands()
 		if k := strings.TrimSpace(s.HideoutHotkey); k != "" {
@@ -345,6 +368,11 @@ func (s *Settings) Normalize() {
 	}
 	s.CampaignX = min(max(s.CampaignX, 0), 1)
 	s.CampaignY = min(max(s.CampaignY, 0), 1)
+	if !slices.Contains(EarningsCorners, s.SpeedrunCorner) {
+		s.SpeedrunCorner, s.SpeedrunX, s.SpeedrunY = EarningsCustom, defaultSpeedrunX, defaultSpeedrunY
+	}
+	s.SpeedrunX = min(max(s.SpeedrunX, 0), 1)
+	s.SpeedrunY = min(max(s.SpeedrunY, 0), 1)
 	if s.LootBoxFields == nil {
 		s.LootBoxFields = slices.Clone(DefaultLootBoxFields)
 	} else {

@@ -320,6 +320,21 @@ func Run(opt Options) {
 		e.Cancel()
 	})
 
+	// The campaign's run clock and splits.
+	speedrunBoxWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name: "speedrunbox", Title: "MrW Overlay · Speedrun", Width: speedrunBoxWidth, Height: speedrunBoxHeight,
+		Frameless: true, AlwaysOnTop: true, Hidden: true, DisableResize: true,
+		BackgroundType:    application.BackgroundTypeTransparent,
+		BackgroundColour:  application.NewRGBA(0, 0, 0, 0),
+		IgnoreMouseEvents: true,
+		Windows:           application.WindowsWindow{HiddenOnTaskbar: true, ExStyle: expeditionExStyle},
+		URL:               "/?view=speedrunbox",
+	})
+	speedrunBoxWindow.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		speedrunBoxWindow.Hide()
+		e.Cancel()
+	})
+
 	// Each box's grip: a small window by its top-right corner that, unlike
 	// the box, takes the mouse (still never the focus), to drag it.
 	const gripExStyle = 0x08000000 | 0x80 | 0x8 // NOACTIVATE, TOOLWINDOW, TOPMOST
@@ -417,6 +432,7 @@ func Run(opt Options) {
 	svc.expeditionStripWindow = expeditionStripWindow
 	svc.invScanWindow, svc.lootBoxWindow = invScanWindow, lootBoxWindow
 	svc.campaignBoxWindow = campaignBoxWindow
+	svc.speedrunBoxWindow = speedrunBoxWindow
 	svc.grips = grips
 	// Price check (Alt+E), market (Alt+M) and craft (Alt+F) shortcuts
 	// exist only while the overlay is switched on.
@@ -439,6 +455,9 @@ func Run(opt Options) {
 		}
 		if s.ExpeditionResetHotkey != "" {
 			list = append(list, [2]any{s.ExpeditionResetHotkey, func() { svc.ResetExpeditionMap() }})
+		}
+		if s.SpeedrunBox && s.SpeedrunHotkey != "" {
+			list = append(list, [2]any{s.SpeedrunHotkey, func() { go svc.ToggleSpeedrunExpanded() }})
 		}
 		if s.InventoryScan != overlay.ScanOff && s.InventoryScanHotkey != "" {
 			list = append(list, [2]any{s.InventoryScanHotkey, func() { go svc.captureInventory() }})

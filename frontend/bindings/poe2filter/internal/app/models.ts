@@ -27,6 +27,9 @@ import * as prices$0 from "../prices/models.js";
 import * as publicprofile$0 from "../publicprofile/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as speedrun$0 from "../speedrun/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as trade$0 from "../trade/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -597,6 +600,83 @@ export interface PublishInfo {
      * Followed is true for a followed profile, which cannot be published.
      */
     "followed": boolean;
+}
+
+/**
+ * SpeedrunActView is one act of a run, with its name. Times are seconds.
+ */
+export interface SpeedrunActView {
+    "act": string;
+    "en": string;
+    "tr": string;
+    "world": number;
+    "town": number;
+    "trial": number;
+    "hideout": number;
+    "load": number;
+    "deaths": number;
+
+    /**
+     * DeathAreas are where the deaths were, most first.
+     */
+    "deathAreas": SpeedrunDeathArea[] | null;
+    "level": number;
+    "split": number;
+    "splitReal": number;
+}
+
+/**
+ * SpeedrunDeathArea is an area of an act and how many deaths were there.
+ */
+export interface SpeedrunDeathArea {
+    "name": string;
+    "count": number;
+}
+
+/**
+ * SpeedrunRunView is a run as the tracker and the box show it. Start and
+ * End are Unix ms (End 0 while it runs); New is a run whose character no
+ * line named yet.
+ */
+export interface SpeedrunRunView {
+    "id": string;
+    "char": string;
+    "class": string;
+    "start": number;
+    "end": number;
+    "done": boolean;
+    "new": boolean;
+    "real": number;
+    "loadless": number;
+    "load": number;
+    "deaths": number;
+    "level": number;
+    "live": boolean;
+    "area": string;
+
+    /**
+     * AreaKind is the kind of the area the character is in (world, town,
+     * trial, hideout): a live clock's time goes there.
+     */
+    "areaKind": string;
+    "act": string;
+    "acts": SpeedrunActView[] | null;
+}
+
+/**
+ * SpeedrunView is the box's state: the run playing now (nil when none)
+ * with its times as they stood at At (Unix ms; while Current.Live the
+ * clocks run on from there), and what it is set against.
+ */
+export interface SpeedrunView {
+    "on": boolean;
+    "placing": boolean;
+    "expanded": boolean;
+    "hotkey": string;
+    "read": boolean;
+    "at": number;
+    "current": SpeedrunRunView | null;
+    "best": speedrun$0.Best;
 }
 
 /**

@@ -11,7 +11,8 @@ import (
 	"poe2filter/internal/overlay"
 )
 
-// The boxes over the game ("loot", "expedition", "earnings", "campaign") let clicks
+// The boxes over the game ("loot", "expedition", "earnings", "campaign",
+// "speedrun") let clicks
 // through to it, except for each one's grip: a small window just outside
 // its top-right corner. Dragging the grip moves the box, and letting go
 // keeps the box there. While a box is being placed from the tracker window
@@ -26,7 +27,7 @@ import (
 // drag begins (DragBox); the app then follows the pointer and the buttons
 // itself until the button is let go.
 
-var boxNames = []string{"loot", "expedition", "earnings", "campaign"}
+var boxNames = []string{"loot", "expedition", "earnings", "campaign", "speedrun"}
 
 // The grip's size and its gap to the box, in window pixels.
 const (
@@ -66,6 +67,8 @@ func (s *AppService) boxWindow(box string) (application.Window, bool) {
 		return s.earningsWindow, s.earningsPlacing.Load()
 	case "campaign":
 		return s.campaignBoxWindow, s.campaignPlacing.Load()
+	case "speedrun":
+		return s.speedrunBoxWindow, s.speedrunPlacing.Load()
 	}
 	return nil, false
 }
@@ -167,6 +170,8 @@ func (s *AppService) keepBoxPlace(box string, hwnd uintptr) {
 		next.EarningsCorner, next.EarningsX, next.EarningsY = overlay.EarningsCustom, fx, fy
 	case "campaign":
 		next.CampaignCorner, next.CampaignX, next.CampaignY = overlay.EarningsCustom, fx, fy
+	case "speedrun":
+		next.SpeedrunCorner, next.SpeedrunX, next.SpeedrunY = overlay.EarningsCustom, fx, fy
 	}
 	if _, err := s.SaveOverlaySettings(next); err != nil {
 		log.Printf("%s box: save place: %v", box, err)

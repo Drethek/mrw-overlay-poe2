@@ -398,6 +398,20 @@ export interface Settings {
     "campaign_corner"?: string;
     "campaign_x"?: number;
     "campaign_y"?: number;
+
+    /**
+     * SpeedrunBox shows the campaign's run clock and its splits over the
+     * game; it starts off. SpeedrunExpanded lists every act's split, else
+     * only the clock and the current act; SpeedrunHotkey switches between
+     * the two while the box is on. It shows at SpeedrunCorner, or where the
+     * player dragged it (SpeedrunX/Y as with the earnings overlay).
+     */
+    "speedrun_box"?: boolean;
+    "speedrun_expanded"?: boolean;
+    "speedrun_hotkey": string;
+    "speedrun_corner"?: string;
+    "speedrun_x"?: number;
+    "speedrun_y"?: number;
 }
 
 /**

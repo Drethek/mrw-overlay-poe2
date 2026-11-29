@@ -79,6 +79,9 @@ func (s *AppService) SaveOverlaySettings(next overlay.Settings) (overlay.Setting
 		s.placeCampaign()
 		s.campaignChanged()
 	}
+	if old.Enabled != next.Enabled || old.SpeedrunBox != next.SpeedrunBox || old.SpeedrunExpanded != next.SpeedrunExpanded {
+		s.speedrunChanged()
+	}
 	return next, nil
 }
 
