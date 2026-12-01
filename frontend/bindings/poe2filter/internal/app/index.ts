@@ -7,6 +7,7 @@ export {
 };
 
 export type {
+    AnointResults,
     BrowserLinkStatus,
     CampaignStatusView,
     ChromiumBrowser,
@@ -33,6 +34,7 @@ export type {
     LootStatusView,
     Meta,
     PublishInfo,
+    RitualView,
     SpeedrunActView,
     SpeedrunDeathArea,
     SpeedrunRunView,
@@ -40,5 +42,6 @@ export type {
     StartupStatus,
     StyleOptions,
     TradeHistoryView,
-    TradeSale
+    TradeSale,
+    TrialView
 } from "./models.js";

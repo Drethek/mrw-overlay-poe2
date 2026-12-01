@@ -17,6 +17,7 @@
   import ThemePicker from './lib/ThemePicker.svelte'
   import UIThemeEditor from './lib/UIThemeEditor.svelte'
   import TierSlider from './lib/TierSlider.svelte'
+  import TrialTiers from './lib/TrialTiers.svelte'
   import Swatch from './lib/Swatch.svelte'
   import { lookOf, fromHex } from './lib/look'
   import type { CustomStyle, ItemGroup } from '../bindings/poe2filter/internal/filter/models'
@@ -1696,10 +1697,16 @@
                         <p class="desc hint">{t('expedition.undoHotkeyHint')}</p>
                         <label class="field stack"><span>{t('expedition.resetHotkey')}</span><HotkeyInput label={t('expedition.resetHotkey')} bind:value={overlaySettings.expedition_reset_hotkey} onchange={queueOverlaySave} /></label>
                         <p class="desc hint">{t('expedition.resetHotkeyHint')}</p>
+                        <label class="field stack"><span>{t('trial.hotkey')}</span><HotkeyInput label={t('trial.hotkey')} bind:value={overlaySettings.trial_hotkey} onchange={queueOverlaySave} /></label>
+                        <p class="desc hint">{t('trial.hotkeyHint')}</p>
+                        <label class="field stack"><span>{t('ritual.hotkey')}</span><HotkeyInput label={t('ritual.hotkey')} bind:value={overlaySettings.ritual_hotkey} onchange={queueOverlaySave} /></label>
+                        <p class="desc hint">{t('ritual.hotkeyHint')}</p>
                         <label class="field stack"><span>{t('tracker.hotkey')}</span><HotkeyInput label={t('tracker.hotkey')} bind:value={overlaySettings.tracker_hotkey} onchange={queueOverlaySave} /></label>
                         <p class="desc hint">{t('tracker.hotkeyHint')}</p>
                         <label class="field stack"><span>{t('speedrun.hotkey')}</span><HotkeyInput label={t('speedrun.hotkey')} bind:value={overlaySettings.speedrun_hotkey} onchange={queueOverlaySave} /></label>
                         <p class="desc hint">{t('speedrun.hotkeyHint')}</p>
+                        <label class="field stack"><span>{t('anoint.hotkey')}</span><HotkeyInput label={t('anoint.hotkey')} bind:value={overlaySettings.anoint_hotkey} onchange={queueOverlaySave} /></label>
+                        <p class="desc hint">{t('anoint.hotkeyHint')}</p>
                         <div class="field stack">
                           <span>{t('invscan.mode')}</span>
                           <Segmented
@@ -1753,6 +1760,13 @@
                           <button type="button" onclick={() => AppService.ShowMarket()}>{t('overlay.openMarket')}</button>
                         </div>
                         {#if overlayError}<p class="error">{overlayError}</p>{/if}
+                      </section>
+
+                      <section class="card overlay-settings-card">
+                        <h2>{t('trial.title')}</h2>
+                        <p class="desc">{t('trial.desc')}</p>
+                        <TrialTiers bind:tiers={overlaySettings.trial_tiers} onchange={queueOverlaySave} />
+                        <p class="desc hint">{t('trial.dataHint')}</p>
                       </section>
                     </div>
                   </div>

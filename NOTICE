@@ -55,6 +55,15 @@ internal/overlay/data/locale/*.json
     which is under the MIT licence: Copyright (c) 2020 Alexander Drozdov. The
     underlying game text belongs to Grinding Gear Games.
 
+internal/anoint/data/anoints.json
+    The anoint recipes (each passive notable, its stat lines, its passive
+    skill id and the three Liquid Emotions that anoint it), reduced by
+    build/anoint/build_anoints.py from the passive tree export that Path of
+    Building Community for PoE2
+    (https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2, MIT
+    licence) bundles; the file records the tree version and when it was
+    built. The tree data itself belongs to Grinding Gear Games.
+
 internal/campaign/guide.json
     The campaign notes are based on the zone and act notes of Path of Levelling
     2 (https://github.com/Kami-Guru/path-of-levelling-2), which is under the

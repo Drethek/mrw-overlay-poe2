@@ -224,6 +224,22 @@ func Run(opt Options) {
 		e.Cancel()
 	})
 
+	// The Ritual altar list: like the price check, a small window that takes
+	// the focus, so Escape or a click back in the game hides it; the list it
+	// shows stays in memory for the next check at the same altar.
+	ritualWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name: "ritual", Title: "MrW Overlay · Ritual", Width: ritualWidth, Height: ritualHeight,
+		Frameless: true, AlwaysOnTop: true, Hidden: true, DisableResize: true,
+		HideOnEscape: true, HideOnFocusLost: !opt.Show,
+		BackgroundColour: svc.uiThemeBackground(),
+		Windows:          application.WindowsWindow{HiddenOnTaskbar: true},
+		URL:              "/?view=ritual",
+	})
+	ritualWindow.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		ritualWindow.Hide()
+		e.Cancel()
+	})
+
 	// Expedition's price labels: a transparent window laid over the game that
 	// lets clicks through and never takes focus (WS_EX_NOACTIVATE on top of
 	// what Wails sets for a click-through window), so the game keeps the keys.
@@ -239,6 +255,22 @@ func Run(opt Options) {
 	})
 	expeditionWindow.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		expeditionWindow.Hide()
+		e.Cancel()
+	})
+
+	// The trial warnings: like the Expedition labels, a see-through window
+	// over the game that lets clicks through and never takes focus.
+	trialWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name: "trial", Title: "MrW Overlay · Trial", Width: 800, Height: 600,
+		Frameless: true, AlwaysOnTop: true, Hidden: true, DisableResize: true,
+		BackgroundType:    application.BackgroundTypeTransparent,
+		BackgroundColour:  application.NewRGBA(0, 0, 0, 0),
+		IgnoreMouseEvents: true,
+		Windows:           application.WindowsWindow{HiddenOnTaskbar: true, ExStyle: expeditionExStyle},
+		URL:               "/?view=trial",
+	})
+	trialWindow.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		trialWindow.Hide()
 		e.Cancel()
 	})
 
@@ -428,6 +460,8 @@ func Run(opt Options) {
 	svc.overlayWindow, svc.marketWindow, svc.settingsWindow = overlayWindow, marketWindow, settingsWindow
 	svc.craftWindow = craftWindow
 	svc.expeditionWindow = expeditionWindow
+	svc.trialWindow = trialWindow
+	svc.ritualWindow = ritualWindow
 	svc.trackerWindow, svc.earningsWindow = trackerWindow, earningsWindow
 	svc.expeditionStripWindow = expeditionStripWindow
 	svc.invScanWindow, svc.lootBoxWindow = invScanWindow, lootBoxWindow
@@ -447,6 +481,12 @@ func Run(opt Options) {
 		if s.ExpeditionHotkey != "" {
 			list = append(list, [2]any{s.ExpeditionHotkey, svc.captureExpedition})
 		}
+		if s.TrialHotkey != "" {
+			list = append(list, [2]any{s.TrialHotkey, svc.captureTrial})
+		}
+		if s.RitualHotkey != "" {
+			list = append(list, [2]any{s.RitualHotkey, svc.captureRitual})
+		}
 		if s.TrackerHotkey != "" {
 			list = append(list, [2]any{s.TrackerHotkey, svc.toggleTracker})
 		}
@@ -455,6 +495,9 @@ func Run(opt Options) {
 		}
 		if s.ExpeditionResetHotkey != "" {
 			list = append(list, [2]any{s.ExpeditionResetHotkey, func() { svc.ResetExpeditionMap() }})
+		}
+		if s.AnointHotkey != "" {
+			list = append(list, [2]any{s.AnointHotkey, svc.toggleAnointLookup})
 		}
 		if s.SpeedrunBox && s.SpeedrunHotkey != "" {
 			list = append(list, [2]any{s.SpeedrunHotkey, func() { go svc.ToggleSpeedrunExpanded() }})

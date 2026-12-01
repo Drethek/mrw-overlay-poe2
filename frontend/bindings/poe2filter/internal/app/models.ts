@@ -3,6 +3,9 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as anoint$0 from "../anoint/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as campaign$0 from "../campaign/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -18,6 +21,9 @@ import * as filtereval$0 from "../filtereval/models.js";
 import * as lootlog$0 from "../lootlog/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as overlay$0 from "../overlay/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as platform$0 from "../platform/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -27,6 +33,9 @@ import * as prices$0 from "../prices/models.js";
 import * as publicprofile$0 from "../publicprofile/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as ritual$0 from "../ritual/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as speedrun$0 from "../speedrun/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -34,6 +43,23 @@ import * as trade$0 from "../trade/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as tradehistory$0 from "../tradehistory/models.js";
+
+/**
+ * AnointResults is one page of the anoint lookup: the matching notables
+ * priced from the filter's price snapshot.
+ */
+export interface AnointResults {
+    "results": anoint$0.Priced[] | null;
+
+    /**
+     * Total is how many notables matched; Results stops at the limit.
+     */
+    "total": number;
+    "divineEx": number;
+    "league": string;
+    "pricedAt": string;
+    "treeVersion": string;
+}
 
 export interface BrowserLinkStatus {
     "state": string;
@@ -603,6 +629,24 @@ export interface PublishInfo {
 }
 
 /**
+ * RitualView is what the altar list shows: the rewards checked at the
+ * current altar, best value per 1,000 Tribute first, the Tribute the player
+ * has (0 when never read), the Divine rate for the amounts and the key of
+ * the reward just checked. Message is "noItem" when no reward was read
+ * under the cursor and "error" when the screen could not be read; the list
+ * stays as it was then. Seq changes with every check.
+ */
+export interface RitualView {
+    "entries": ritual$0.Entry[] | null;
+    "available": number;
+    "divineEx": number;
+    "last": string;
+    "message": string;
+    "hotkey": string;
+    "seq": number;
+}
+
+/**
  * SpeedrunActView is one act of a run, with its name. Times are seconds.
  */
 export interface SpeedrunActView {
@@ -747,4 +791,16 @@ export interface TradeSale {
      * ValueEx is 0 when the currency has no rate.
      */
     "valueEx": number;
+}
+
+/**
+ * TrialView is what the warning window shows: the modifiers found, in
+ * physical pixels of the game's client area. Message is "notFound" when
+ * none was read, "error" when the screen could not be read. Seq changes
+ * with every read.
+ */
+export interface TrialView {
+    "matches": overlay$0.TrialMatch[] | null;
+    "message": string;
+    "seq": number;
 }

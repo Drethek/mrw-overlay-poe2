@@ -510,33 +510,14 @@ func (s *AppService) captureItem(mode string) {
 	if !enabled {
 		return
 	}
-	const sentinel = "__MRW_POE2_OVERLAY_CAPTURE__"
-	s.app.Clipboard.SetText(sentinel)
-	// The shortcut is global, so it also fires while our own window has focus;
-	// the copy keys go to the focused window and must reach the game instead.
-	switched, _ := overlay.FocusGame()
-	if err := overlay.CopyAdvancedItem(switched); err != nil {
+	raw, err := s.copyHoveredItem()
+	if err != nil {
 		s.showOverlaySnapshot(overlay.Snapshot{Error: err.Error(), Mode: mode})
 		return
 	}
-	var raw string
-	deadline := time.Now().Add(1200 * time.Millisecond)
-	for time.Now().Before(deadline) {
-		time.Sleep(35 * time.Millisecond)
-		if text, ok := s.app.Clipboard.Text(); ok && text != "" && text != sentinel {
-			raw = text
-			// Some gems copy without the "Item Class:" line.
-			if strings.Contains(text, "Rarity:") && (strings.Contains(text, "Item Class:") || strings.Contains(text, "Rarity: Gem")) {
-				break
-			}
-			if overlay.DetectLocale(text) != nil {
-				break // copied from a game client in another language
-			}
-		}
-	}
 	catalog, err := s.overlayCatalog.Load(context.Background())
 	shown := ""
-	if raw == "" || raw == sentinel {
+	if raw == "" {
 		// The game copies nothing for a gem socketed in the Skills panel or an
 		// Expedition reward; its text is read off the screen instead, only then.
 		text, ok := "", false
@@ -571,12 +552,55 @@ func (s *AppService) captureItem(mode string) {
 	s.showOverlaySnapshot(overlay.Snapshot{Item: &item, Mode: mode})
 }
 
+// copyHoveredItem has the game copy the item under the cursor (advanced
+// text) and returns it; "" when the game copied nothing within the wait (a
+// panel it copies nothing from).
+func (s *AppService) copyHoveredItem() (string, error) {
+	const sentinel = "__MRW_POE2_OVERLAY_CAPTURE__"
+	s.app.Clipboard.SetText(sentinel)
+	// The shortcut is global, so it also fires while our own window has focus;
+	// the copy keys go to the focused window and must reach the game instead.
+	switched, _ := overlay.FocusGame()
+	if err := overlay.CopyAdvancedItem(switched); err != nil {
+		return "", err
+	}
+	var raw string
+	deadline := time.Now().Add(1200 * time.Millisecond)
+	for time.Now().Before(deadline) {
+		time.Sleep(35 * time.Millisecond)
+		if text, ok := s.app.Clipboard.Text(); ok && text != "" && text != sentinel {
+			raw = text
+			// Some gems copy without the "Item Class:" line.
+			if strings.Contains(text, "Rarity:") && (strings.Contains(text, "Item Class:") || strings.Contains(text, "Rarity: Gem")) {
+				break
+			}
+			if overlay.DetectLocale(text) != nil {
+				break // copied from a game client in another language
+			}
+		}
+	}
+	return raw, nil
+}
+
 // itemFromScreen reads the item under the cursor with Windows' text
 // recognizer, a gem tooltip or an Expedition reward row, and returns it as
 // copied item text, with the name as the game showed it when that was
 // not English.
 func itemFromScreen(catalog overlay.Catalog) (text, shown string, ok bool) {
-	var gems, currencies []string
+	if gems, currencies := screenNames(catalog); len(gems) == 0 && len(currencies) == 0 {
+		return "", "", false
+	}
+	lines, x, y, err := overlay.ReadGameText()
+	if err != nil {
+		log.Printf("overlay: screen text: %v", err)
+		return "", "", false
+	}
+	return itemFromLines(catalog, lines, x, y)
+}
+
+// screenNames are the catalog's gem and currency names, the items read off
+// the screen.
+func screenNames(catalog overlay.Catalog) (gems, currencies []string) {
 	for _, group := range catalog.Items {
 		for _, entry := range group.Entries {
 			switch group.ID {
@@ -587,15 +611,17 @@ func itemFromScreen(catalog overlay.Catalog) (text, shown string, ok bool) {
 			}
 		}
 	}
+	return gems, currencies
+}
+
+// itemFromLines is itemFromScreen on lines already read off the screen,
+// with the cursor at x, y.
+func itemFromLines(catalog overlay.Catalog, lines []overlay.OcrLine, x, y int) (text, shown string, ok bool) {
+	gems, currencies := screenNames(catalog)
 	if len(gems) == 0 && len(currencies) == 0 {
 		return "", "", false
 	}
 	loc := screenLocale()
-	lines, x, y, err := overlay.ReadGameText()
-	if err != nil {
-		log.Printf("overlay: screen text: %v", err)
-		return "", "", false
-	}
 	if loc != nil {
 		// The game shows its own language's names, or the English ones
 		// while Alt is held (the hotkey's Alt may still be down); the item
@@ -672,7 +698,7 @@ func (s *AppService) positionOverlayWindow(window application.Window) {
 func (s *AppService) confineWindows() {
 	s.confineOnce.Do(func() {
 		application.InvokeSync(func() {
-			for _, w := range []application.Window{s.overlayWindow, s.marketWindow, s.craftWindow, s.expeditionWindow} {
+			for _, w := range []application.Window{s.overlayWindow, s.marketWindow, s.craftWindow, s.expeditionWindow, s.trialWindow} {
 				if w != nil {
 					overlay.Confine(uintptr(w.NativeWindow()))
 				}
@@ -698,12 +724,16 @@ func (s *AppService) watchGameFocus() {
 		if game || overlay.WindowPID(fg) == own {
 			continue
 		}
-		for _, w := range []application.Window{s.overlayWindow, s.marketWindow, s.craftWindow, s.expeditionWindow, s.earningsWindow} {
+		for _, w := range []application.Window{s.overlayWindow, s.marketWindow, s.craftWindow, s.expeditionWindow, s.trialWindow, s.earningsWindow, s.ritualWindow} {
 			if w == s.earningsWindow && s.earningsPlacing.Load() {
 				continue // being dragged into place from the tracker
 			}
 			if w == s.expeditionWindow {
 				s.hideExpedition() // drops the labels before the window goes
+				continue
+			}
+			if w == s.trialWindow {
+				s.hideTrial()
 				continue
 			}
 			if w != nil && w.IsVisible() {

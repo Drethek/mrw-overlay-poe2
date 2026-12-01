@@ -149,6 +149,14 @@ type AppService struct {
 	// Runeshape Combinations panel (Alt+Q); expedition holds what it shows.
 	expeditionWindow application.Window
 	expedition       expeditionState
+	// trialWindow marks Trial of the Sekhemas and Trial of Chaos modifiers
+	// over the game (Alt+W); trial holds what it shows.
+	trialWindow application.Window
+	trial       trialState
+	// ritualWindow lists the Ritual rewards checked at the current altar
+	// (the Ritual shortcut); ritual holds that list.
+	ritualWindow application.Window
+	ritual       ritualState
 
 	// The tracker window (kept open beside the game) and the earnings
 	// overlay; history is the trade history they show.

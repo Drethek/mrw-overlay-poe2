@@ -1,0 +1,121 @@
+package ritual
+
+import (
+	"testing"
+
+	"poe2filter/internal/overlay"
+)
+
+func TestParseAmountNoisy(t *testing.T) {
+	cases := []struct {
+		in   string
+		want int
+		ok   bool
+	}{
+		{"1,250", 1250, true},
+		{"1.250", 1250, true},
+		{"1 250", 1250, true},
+		{"1'250", 1250, true},
+		{"l,25O", 1250, true},  // l for 1, O for 0
+		{"I2OO", 1200, true},   // I for 1, O for 0
+		{"3S0", 350, true},     // S for 5
+		{"12.5k", 12500, true}, // thousands suffix
+		{"4k", 4000, true},
+		{"  845 ", 845, true},
+		{"Cost: 2,10O", 2100, true},
+		{"2 1250", 1250, true}, // the Tribute icon misread as "2" before the amount
+		{"2 1,250", 1250, true},
+		{"", 0, false},
+		{"Tribute", 0, false},     // a word is never a number
+		{"OIL", 0, false},         // letters alone are not digits
+		{"0", 0, false},           // nothing costs no Tribute
+		{"99999999999", 0, false}, // runs two numbers together
+	}
+	for _, c := range cases {
+		got, ok := ParseAmount(c.in)
+		if got != c.want || ok != c.ok {
+			t.Errorf("ParseAmount(%q) = %d, %v; want %d, %v", c.in, got, ok, c.want, c.ok)
+		}
+	}
+}
+
+func TestLineWordsTolerant(t *testing.T) {
+	cases := map[string]int{
+		"Tribute Cost: 1,250": wordTribute | wordCost,
+		"TR1BUTE 845":         wordTribute,
+		"Tribut: 845":         wordTribute,
+		"C0ST 400":            wordCost,
+		"Defer: 120":          wordDefer,
+		"Deffer 120":          wordDefer,
+		"Divine Orb":          0,
+		"1,250":               0,
+	}
+	for in, want := range cases {
+		if got := lineWords(in); got != want {
+			t.Errorf("lineWords(%q) = %b, want %b", in, got, want)
+		}
+	}
+}
+
+// A 1440p Ritual window: the header with the player's Tribute at the top,
+// the hovered reward's tooltip beside the cursor with its cost and the Defer
+// cost under it.
+func TestReadTributeTooltipAndHeader(t *testing.T) {
+	lines := []overlay.OcrLine{
+		{Text: "RITUAL", X: 1150, Y: 180, W: 260, H: 40},
+		{Text: "Tribute: 4,82O", X: 1120, Y: 240, W: 320, H: 30},
+		{Text: "OMEN OF LIGHT", X: 1500, Y: 600, W: 320, H: 32},
+		{Text: "Stack Size: 1/10", X: 1500, Y: 650, W: 260, H: 26},
+		{Text: "Cost: l,25O Tribute", X: 1500, Y: 780, W: 300, H: 26},
+		{Text: "Defer: 3OO", X: 1500, Y: 815, W: 200, H: 26},
+	}
+	got := ReadTribute(lines, 1450, 620)
+	want := Tribute{Cost: 1250, Defer: 300, Available: 4820}
+	if got != want {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+// The amount boxed apart from its word by the Tribute icon between them.
+func TestReadTributeAmountBesideWord(t *testing.T) {
+	lines := []overlay.OcrLine{
+		{Text: "Tribute Cost", X: 900, Y: 500, W: 150, H: 20},
+		{Text: "1,840", X: 1080, Y: 501, W: 60, H: 19},
+		{Text: "9,999", X: 1080, Y: 560, W: 60, H: 19}, // another row
+	}
+	got := ReadTribute(lines, 950, 450)
+	if got.Cost != 1840 || got.Defer != 0 || got.Available != 0 {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+// Without a "cost" word, the Tribute line nearest the cursor is the cost
+// and the topmost other one is what the player has.
+func TestReadTributeWithoutCostWord(t *testing.T) {
+	lines := []overlay.OcrLine{
+		{Text: "Tribute 6,000", X: 600, Y: 100, W: 200, H: 22},
+		{Text: "Tribute 900", X: 700, Y: 520, W: 150, H: 22},
+	}
+	got := ReadTribute(lines, 690, 480)
+	if got.Cost != 900 || got.Available != 6000 {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestReadTributeNothing(t *testing.T) {
+	lines := []overlay.OcrLine{{Text: "Divine Orb", X: 10, Y: 10, W: 100, H: 20}, {Text: "Stack Size: 1/20", X: 10, Y: 40, W: 120, H: 20}}
+	if got := ReadTribute(lines, 0, 0); got != (Tribute{}) {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestReadTributeText(t *testing.T) {
+	text := "Item Class: Stackable Currency\r\nRarity: Currency\r\nDivine Orb\r\n--------\r\nStack Size: 1/20\r\n--------\r\nTribute Cost: 2,400\r\nDefer Cost: 600\r\n"
+	got := ReadTributeText(text)
+	if got.Cost != 2400 || got.Defer != 600 || got.Available != 0 {
+		t.Fatalf("got %+v", got)
+	}
+	if got := ReadTributeText("Item Class: Rings\nRarity: Rare\nGale Loop\nRuby Ring\n"); got != (Tribute{}) {
+		t.Fatalf("plain item: got %+v", got)
+	}
+}

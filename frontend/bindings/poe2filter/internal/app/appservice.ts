@@ -13,6 +13,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as anoint$0 from "../anoint/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as appupdate$0 from "../appupdate/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -60,6 +63,17 @@ export function AddExotic(entry: filter$0.ExoticEntry): $CancellablePromise<$mod
  */
 export function AddSound(): $CancellablePromise<string> {
     return $Call.ByID(2101217483);
+}
+
+/**
+ * AnointOfItem prices the anoint of a copied amulet (Alt+E's text), or
+ * returns nil when the item has none. The trade catalog's "Allocates #"
+ * option identifies the notable whatever language the game runs in; the
+ * English "Allocates <Notable>" line is the fallback when the catalog is not
+ * loaded.
+ */
+export function AnointOfItem(raw: string): $CancellablePromise<anoint$0.Priced | null> {
+    return $Call.ByID(1376528470, raw);
 }
 
 /**
@@ -459,6 +473,14 @@ export function GetOverlaySnapshot(): $CancellablePromise<overlay$0.Snapshot> {
     return $Call.ByID(1981238389);
 }
 
+/**
+ * GetRitualView returns the altar list, for a window that opens after the
+ * check.
+ */
+export function GetRitualView(): $CancellablePromise<$models.RitualView> {
+    return $Call.ByID(1909075297);
+}
+
 export function GetSavedOverlaySearches(): $CancellablePromise<overlay$0.SearchLibrary> {
     return $Call.ByID(2874335354);
 }
@@ -509,6 +531,14 @@ export function GetTradeHistory(): $CancellablePromise<$models.TradeHistoryView>
     return $Call.ByID(3592112709);
 }
 
+/**
+ * GetTrialView returns the marks on screen, for a window that opens after
+ * the read; once they are hidden it returns none.
+ */
+export function GetTrialView(): $CancellablePromise<$models.TrialView> {
+    return $Call.ByID(957569272);
+}
+
 export function GetUIThemes(): $CancellablePromise<uitheme$0.State> {
     return $Call.ByID(2536073259);
 }
@@ -538,6 +568,14 @@ export function HideOverlay(): $CancellablePromise<void> {
  */
 export function HidePanel(): $CancellablePromise<void> {
     return $Call.ByID(755575069);
+}
+
+/**
+ * HideRitual hides the altar list; the rewards checked stay for the next
+ * check at the same altar.
+ */
+export function HideRitual(): $CancellablePromise<void> {
+    return $Call.ByID(3585025498);
 }
 
 /**
@@ -884,6 +922,13 @@ export function ResetExpeditionMap(): $CancellablePromise<$models.ExpeditionHist
 }
 
 /**
+ * ResetRitualSession empties the altar list (its "Clear altar" button).
+ */
+export function ResetRitualSession(): $CancellablePromise<$models.RitualView> {
+    return $Call.ByID(110076049);
+}
+
+/**
  * SaveConfig stores new settings and returns them normalised.
  */
 export function SaveConfig(c: filter$0.Config): $CancellablePromise<filter$0.Config> {
@@ -914,6 +959,15 @@ export function SaveProfileAs(name: string): $CancellablePromise<engine$0.Profil
 
 export function SaveUITheme(theme: uitheme$0.Theme): $CancellablePromise<uitheme$0.State> {
     return $Call.ByID(1693342699, theme);
+}
+
+/**
+ * SearchAnoints finds notables by name or effect ("movement speed", "es",
+ * "crit") and prices their three emotions. sort is "" (relevance), "cost"
+ * (cheapest first) or "-cost" (dearest first).
+ */
+export function SearchAnoints(query: string, sort: string): $CancellablePromise<$models.AnointResults> {
+    return $Call.ByID(2159675857, query, sort);
 }
 
 /**
@@ -1102,6 +1156,14 @@ export function TradeCurrencies(): $CancellablePromise<overlay$0.CurrencyEntry[]
  */
 export function TravelToHideout(token: string): $CancellablePromise<void> {
     return $Call.ByID(1913675916, token);
+}
+
+/**
+ * TrialModifiers lists the trial modifiers the warnings know, for the
+ * settings page.
+ */
+export function TrialModifiers(): $CancellablePromise<overlay$0.TrialModifier[] | null> {
+    return $Call.ByID(3343312723);
 }
 
 /**

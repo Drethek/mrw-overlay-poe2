@@ -72,6 +72,22 @@ func TestChatCommandShortcuts(t *testing.T) {
 	}
 }
 
+func TestAnointHotkey(t *testing.T) {
+	s := DefaultSettings()
+	if s.AnointHotkey != "" {
+		t.Fatalf("anoint lookup should have no key by default: %q", s.AnointHotkey)
+	}
+	s.AnointHotkey = "  Alt+N "
+	s.Normalize()
+	if s.AnointHotkey != "Alt+N" || s.DistinctHotkeys() != nil {
+		t.Fatalf("anoint key %q: %v", s.AnointHotkey, s.DistinctHotkeys())
+	}
+	s.AnointHotkey = "alt+m" // the market's key
+	if s.DistinctHotkeys() == nil {
+		t.Fatal("anoint key on the market's key was accepted")
+	}
+}
+
 func TestExpeditionHotkeyDefault(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "overlay.json")
@@ -161,5 +177,61 @@ func TestInventoryScanDefaults(t *testing.T) {
 	s.InventoryScan, s.InventoryScanHotkey = ScanManual, s.MarketHotkey
 	if s.DistinctHotkeys() == nil {
 		t.Fatal("scan shortcut equal to the market's was accepted")
+	}
+}
+
+// The trial warnings come as Alt+W, unless the player already gave Alt+W
+// to something else; tier overrides this build does not know are dropped.
+func TestTrialSettingsDefaults(t *testing.T) {
+	s := DefaultSettings()
+	s.Normalize()
+	if s.TrialHotkey != "Alt+W" || s.TrialTiers != nil {
+		t.Fatalf("default %q %v", s.TrialHotkey, s.TrialTiers)
+	}
+	s.Commands = append(s.Commands, ChatCommand{Hotkey: "Alt+W", Text: "/hideout"})
+	s.Normalize()
+	if s.TrialHotkey != "" {
+		t.Fatalf("taken Alt+W kept: %q", s.TrialHotkey)
+	}
+	s = DefaultSettings()
+	s.TrialHotkey = s.ExpeditionHotkey
+	if s.DistinctHotkeys() == nil {
+		t.Fatal("trial shortcut equal to the Expedition one was accepted")
+	}
+	s = DefaultSettings()
+	s.TrialTiers = map[string]string{"sekhemas.worn_sandals": TrialCaution, "chaos.drought": "purple"}
+	s.Normalize()
+	if len(s.TrialTiers) != 1 || s.TrialTiers["sekhemas.worn_sandals"] != TrialCaution {
+		t.Fatalf("tiers: %v", s.TrialTiers)
+	}
+	s.TrialTiers = map[string]string{"chaos.drought": ""}
+	s.Normalize()
+	if s.TrialTiers != nil {
+		t.Fatalf("emptied tiers: %v", s.TrialTiers)
+	}
+}
+
+func TestRitualHotkeyDefault(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "overlay.json")
+	// A file from before the shortcut existed gets Alt+R…
+	if err := os.WriteFile(path, []byte(`{"enabled":true,"hotkey":"Alt+E"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := LoadSettings(path); s.RitualHotkey != "Alt+R" {
+		t.Fatalf("got %q", s.RitualHotkey)
+	}
+	// …unless Alt+R already does something else.
+	if err := os.WriteFile(path, []byte(`{"enabled":true,"tracker_hotkey":"Alt+R"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := LoadSettings(path); s.RitualHotkey != "" || s.DistinctHotkeys() != nil {
+		t.Fatalf("got %q, %v", s.RitualHotkey, s.DistinctHotkeys())
+	}
+	// A cleared shortcut stays cleared.
+	if err := os.WriteFile(path, []byte(`{"enabled":true,"ritual_hotkey":""}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := LoadSettings(path); s.RitualHotkey != "" {
+		t.Fatalf("got %q", s.RitualHotkey)
 	}
 }
