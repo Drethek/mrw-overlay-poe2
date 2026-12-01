@@ -138,10 +138,24 @@ func (s *Session) ToggleDeferred(key string) bool {
 
 // SetAvailable records the Tribute the player has (0 leaves it as it was:
 // the header was not read this time).
+//
+// A reading that is the last one with its leading digits cut off ("158"
+// after "12.158": the header half under a tooltip) is a misread, not
+// Tribute spent, and is ignored.
 func (s *Session) SetAvailable(n int) {
-	if n > 0 {
-		s.available = n
+	if n <= 0 {
+		return
 	}
+	if s.available > n && truncated(s.available, n) {
+		return
+	}
+	s.available = n
+}
+
+// truncated tells whether n is the trailing digits of full.
+func truncated(full, n int) bool {
+	a, b := strconv.Itoa(full), strconv.Itoa(n)
+	return len(b) < len(a) && strings.HasSuffix(a, b)
 }
 
 // Available is the Tribute the player has, 0 when never read.

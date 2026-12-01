@@ -280,3 +280,20 @@ func TestDeferredLeftOutOfPlan(t *testing.T) {
 		t.Fatal("unknown key")
 	}
 }
+
+func TestSetAvailableIgnoresCutDigits(t *testing.T) {
+	var s Session
+	s.SetAvailable(12158)
+	s.SetAvailable(158) // "12." lost under the tooltip
+	if s.Available() != 12158 {
+		t.Fatalf("got %d", s.Available())
+	}
+	s.SetAvailable(11993) // 165 spent
+	if s.Available() != 11993 {
+		t.Fatalf("got %d", s.Available())
+	}
+	s.SetAvailable(13000) // more after a map
+	if s.Available() != 13000 {
+		t.Fatalf("got %d", s.Available())
+	}
+}

@@ -204,7 +204,8 @@ func (s *AppService) readRitualReward() (ritual.Entry, ritual.Tribute, string) {
 	// first; the screen fills in what it lacks.
 	tribute := ritual.ReadTributeText(raw)
 	if readErr == nil {
-		seen := ritual.ReadTribute(lines, float64(x), float64(y))
+		client, _ := overlay.GameClient()
+		seen := ritual.ReadTributeIn(lines, float64(x), float64(y), client)
 		if tribute.Cost == 0 {
 			tribute.Cost = seen.Cost
 		}

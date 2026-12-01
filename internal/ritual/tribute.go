@@ -8,6 +8,7 @@
 package ritual
 
 import (
+	"image"
 	"math"
 	"regexp"
 	"strconv"
@@ -270,6 +271,47 @@ func ReadTribute(lines []overlay.OcrLine, cursorX, cursorY float64) Tribute {
 		}
 	}
 	return t
+}
+
+// ReadTributeIn is ReadTribute with the game's client area (screen
+// pixels) known. The Tribute the player has is then taken first from the
+// counter at the bottom centre of the screen, above the skill bar: a bare
+// number ("12.158") in large type that no tooltip covers. The header beside
+// the reroll button is often half under the hovered reward's tooltip and
+// loses digits ("158" for "12.158"); it is used only without the counter.
+func ReadTributeIn(lines []overlay.OcrLine, cursorX, cursorY float64, client image.Rectangle) Tribute {
+	t := ReadTribute(lines, cursorX, cursorY)
+	if n, ok := bottomCounter(lines, client); ok {
+		t.Available = n
+	}
+	return t
+}
+
+// bottomCounter is the Tribute counter at the bottom centre of the client
+// area: a line of digits and separators only, centred within 6% of the
+// width from the middle, in the bottom 15% of the height; the lowest such.
+func bottomCounter(lines []overlay.OcrLine, client image.Rectangle) (int, bool) {
+	if client.Empty() {
+		return 0, false
+	}
+	midX := float64(client.Min.X+client.Max.X) / 2
+	w, h := float64(client.Dx()), float64(client.Dy())
+	best, bestY, found := 0, math.Inf(-1), false
+	for _, l := range lines {
+		cx, cy := l.X+l.W/2, l.Y+l.H/2
+		if math.Abs(cx-midX) > 0.06*w || cy < float64(client.Min.Y)+0.85*h || cy > float64(client.Max.Y) {
+			continue
+		}
+		if strings.TrimFunc(l.Text, func(r rune) bool {
+			return unicode.IsDigit(r) || r == '.' || r == ',' || r == '\'' || unicode.IsSpace(r)
+		}) != "" {
+			continue // a word, a "1.783/1.783", a skill key
+		}
+		if n, ok := ParseAmount(l.Text); ok && cy > bestY {
+			best, bestY, found = n, cy, true
+		}
+	}
+	return best, found
 }
 
 // underCost tells a line standing right under a "Cost" line that carries

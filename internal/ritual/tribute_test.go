@@ -1,6 +1,7 @@
 package ritual
 
 import (
+	"image"
 	"testing"
 
 	"poe2filter/internal/overlay"
@@ -192,5 +193,33 @@ func TestReadTributeIgnoresModifiersAndHeader(t *testing.T) {
 	got := ReadTribute(lines, 1450, 620)
 	if got != (Tribute{Available: 12158}) {
 		t.Fatalf("got %+v, want only the header's Tribute", got)
+	}
+}
+
+// The screenshots' bottom-centre counter (2560x1440): "12.158" above the
+// skill bar wins over a header half under the tooltip ("158 TRIBUTE"); the
+// life and mana figures and skill keys beside it are not taken.
+func TestReadTributeInBottomCounter(t *testing.T) {
+	client := image.Rect(0, 0, 2560, 1440)
+	lines := []overlay.OcrLine{
+		{Text: "158 TRIBUTE", X: 840, Y: 290, W: 140, H: 28}, // header, "12." under the tooltip
+		{Text: "COST:", X: 555, Y: 286, W: 60, H: 24},
+		{Text: "165x TRIBUTE", X: 495, Y: 320, W: 180, H: 24},
+		{Text: "1.783/1.783", X: 160, Y: 1055, W: 110, H: 22},
+		{Text: "12.158", X: 1235, Y: 1374, W: 90, H: 30},
+		{Text: "5/5", X: 1710, Y: 1355, W: 30, H: 20},
+		{Text: "1", X: 340, Y: 1410, W: 10, H: 16},
+	}
+	got := ReadTributeIn(lines, 590, 420, client)
+	if got.Cost != 165 || got.Available != 12158 {
+		t.Fatalf("got %+v", got)
+	}
+	// No counter on screen: the header's reading stands.
+	if got := ReadTributeIn(lines[:3], 590, 420, client); got.Available != 158 {
+		t.Fatalf("header only: got %+v", got)
+	}
+	// No client area known: as ReadTribute.
+	if got := ReadTributeIn(lines, 590, 420, image.Rectangle{}); got.Available != 158 {
+		t.Fatalf("no client: got %+v", got)
 	}
 }
