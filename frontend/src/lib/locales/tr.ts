@@ -682,6 +682,8 @@ export const tr: Record<string, string> = {
   'ritual.error': "Ekran okunamadı.",
   'ritual.buy': "Al",
   'ritual.deferTag': "Ertele",
+  'ritual.short': "Yetmiyor",
+  'ritual.shortHint': "Almaya değer, ama kalan Tribute ne almaya ne de ertelemeye (bedelin %10'u) yetiyor",
   'ritual.boughtTag': "Alındı",
   'ritual.markBought': "Alındı?",
   'ritual.undo': "Geri al",

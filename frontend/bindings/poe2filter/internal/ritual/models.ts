@@ -45,6 +45,12 @@ export interface Entry {
     "defer": number;
 
     /**
+     * DeferCost is what deferring it takes: Defer when read, else the
+     * game's 10% of Cost (rounded up); 0 without a cost.
+     */
+    "deferCost": number;
+
+    /**
      * PerK is ValueEx per 1,000 Tribute; 0 without a price or a cost.
      */
     "perK": number;

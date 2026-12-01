@@ -669,6 +669,8 @@ export const zh: Record<string, string> = {
   'ritual.error': "無法讀取螢幕。",
   'ritual.buy': "購買",
   'ritual.deferTag': "延後",
+  'ritual.short': "貢品不足",
+  'ritual.shortHint': "值得拿取，但剩餘貢品既不夠購買，也不夠延後（花費的 10%）",
   'ritual.boughtTag': "已購買",
   'ritual.markBought': "已購買？",
   'ritual.undo': "復原",

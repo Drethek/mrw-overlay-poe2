@@ -78,7 +78,7 @@
     {:else}
       <ol>
         {#each entries as e (e.key)}
-          <li class:last={e.key === view?.last} class:buy={e.plan === 'buy'} class:defer={e.plan === 'defer'} class:pass={e.plan === 'pass'} class:deferred={e.deferred || e.bought}>
+          <li class:last={e.key === view?.last} class:buy={e.plan === 'buy'} class:defer={e.plan === 'defer'} class:pass={e.plan === 'pass'} class:short={e.plan === 'short'} class:deferred={e.deferred || e.bought}>
             <div class="row">
               <span class="name rarity-{e.rarity}" title={e.base ? `${title(e)} · ${e.base}` : title(e)}>{title(e)}</span>
               {#if e.bought}
@@ -91,6 +91,8 @@
                 <span class="tag defer">{t('ritual.deferTag')}</span>
               {:else if e.plan === 'pass'}
                 <span class="tag pass">{t('ritual.pass')}</span>
+              {:else if e.plan === 'short'}
+                <span class="tag short" title={t('ritual.shortHint')}>{t('ritual.short')}</span>
               {:else if !e.priced}
                 <span class="tag check">{t('ritual.check')}</span>
               {/if}
@@ -110,8 +112,8 @@
               <span class="cost" class:missing={!e.cost} class:short={!!view?.available && !!e.cost && !e.affordable}>
                 {e.cost ? t('ritual.cost', tribute(e.cost)) : t('ritual.costUnknown')}
               </span>
-              {#if e.defer}
-                <span class="defer-cost">{t('ritual.deferCost', tribute(e.defer))}</span>
+              {#if e.deferCost}
+                <span class="defer-cost">{t('ritual.deferCost', tribute(e.deferCost))}</span>
               {/if}
             </div>
             {#if e.perK > 0}
@@ -154,6 +156,8 @@
   .tag.defer { color:var(--ui-warn,#c9a13b); }
   .tag.pass { color:var(--ui-bad,#d54a45); }
   .tag.check { color:var(--muted); }
+  .tag.short { color:var(--ui-bad,#d54a45); }
+  li.short { border-left-color:var(--ui-bad,#d54a45); }
   .tag.done { color:var(--muted); }
   li.deferred { opacity:.45; border-left-color:var(--ui-line,#34342e); }
   .mark { padding:0 6px; border:1px solid var(--ui-line-strong,#4b473b); border-radius:2px; background:transparent; color:var(--ui-text-2,#a6a89e); font-size:10px; white-space:nowrap; }

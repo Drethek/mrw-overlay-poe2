@@ -15,6 +15,9 @@ const (
 	PlanDefer = "defer"
 	// PlanPass is a reward not worth its Tribute (see Thresholds).
 	PlanPass = "pass"
+	// PlanShort is a reward worth taking that the Tribute left neither
+	// buys nor defers.
+	PlanShort = "short"
 )
 
 // AdviceReroll is the session's advice when no checked reward is worth its
@@ -56,6 +59,9 @@ type Entry struct {
 	// when not read.
 	Cost  int `json:"cost"`
 	Defer int `json:"defer"`
+	// DeferCost is what deferring it takes: Defer when read, else the
+	// game's 10% of Cost (rounded up); 0 without a cost.
+	DeferCost int `json:"deferCost"`
 	// PerK is ValueEx per 1,000 Tribute; 0 without a price or a cost.
 	PerK float64 `json:"perK"`
 	// Affordable is set when Cost fits the Tribute the player has; Plan is
@@ -73,6 +79,18 @@ type Entry struct {
 	Bought bool `json:"bought"`
 	// Order is when it was checked, the first being 1.
 	Order int `json:"order"`
+}
+
+// DeferCost is the Tribute deferring a reward takes: the Defer cost read
+// off the screen, else 10% of its cost rounded up, as the game charges.
+func DeferCost(cost, deferRead int) int {
+	if deferRead > 0 {
+		return deferRead
+	}
+	if cost <= 0 {
+		return 0
+	}
+	return (cost + 9) / 10
 }
 
 // ValuePerK is a reward's worth per 1,000 Tribute; ok is false without a
@@ -137,11 +155,25 @@ func (s *Session) ToggleDeferred(key string) bool {
 		return false
 	}
 	e := &s.entries[i]
+	if e.Deferred {
+		s.undefer(e)
+		return true
+	}
 	if e.Bought {
 		s.unbuy(e)
 	}
-	e.Deferred = !e.Deferred
+	e.Deferred = true
+	if d := DeferCost(e.Cost, e.Defer); d > 0 && s.available > 0 {
+		s.available = max(s.available-d, 0)
+	}
 	return true
+}
+
+func (s *Session) undefer(e *Entry) {
+	e.Deferred = false
+	if d := DeferCost(e.Cost, e.Defer); d > 0 && s.available > 0 {
+		s.available += d
+	}
 }
 
 // ToggleBought marks the reward of key as bought, taking its cost off the
@@ -158,7 +190,10 @@ func (s *Session) ToggleBought(key string) bool {
 		s.unbuy(e)
 		return true
 	}
-	e.Bought, e.Deferred = true, false
+	if e.Deferred {
+		s.undefer(e)
+	}
+	e.Bought = true
 	if e.Cost > 0 && s.available > 0 {
 		s.available = max(s.available-e.Cost, 0)
 	}
@@ -215,14 +250,14 @@ func (s *Session) Entries(th Thresholds) []Entry {
 }
 
 // Advice is AdviceReroll when rewards were checked and none is worth
-// taking: none to buy or defer, at least one to pass. Rewards marked
+// taking: none to buy, defer or wait for (short), at least one to pass. Rewards marked
 // deferred or bought have no plan, so they do not count. A reward to check by
 // hand (unpriced) or with its cost unread leaves it undecided ("").
 func Advice(entries []Entry) string {
 	pass := false
 	for _, e := range entries {
 		switch e.Plan {
-		case PlanBuy, PlanDefer:
+		case PlanBuy, PlanDefer, PlanShort:
 			return ""
 		case PlanPass:
 			pass = true
@@ -269,9 +304,11 @@ func Sort(entries []Entry) {
 
 // Plan marks what to do with each reward, the entries sorted (see Sort):
 //   - a priced reward below the thresholds is to pass;
-//   - going down the list, each other priced reward with its cost read
-//     that still fits the Tribute left is to buy, the others to defer;
-//     with the Tribute unknown (0) each is to buy;
+//   - going down the list, each other priced reward with its cost read is
+//     to buy when the Tribute left covers its cost, else to defer when it
+//     covers deferring it (DeferCost), else short; what is bought or
+//     deferred comes off the Tribute left for the rewards after it. With
+//     the Tribute unknown (0) each is to buy;
 //   - a reward with no price or no cost read gets no plan, only
 //     Affordable; so does one the player marked deferred or bought.
 func Plan(entries []Entry, available int, th Thresholds) {
@@ -279,6 +316,7 @@ func Plan(entries []Entry, available int, th Thresholds) {
 	for i := range entries {
 		e := &entries[i]
 		e.Plan = ""
+		e.DeferCost = DeferCost(e.Cost, e.Defer)
 		e.Affordable = available > 0 && e.Cost > 0 && e.Cost <= available
 		if !e.Priced || e.Deferred || e.Bought {
 			continue
@@ -294,8 +332,11 @@ func Plan(entries []Entry, available int, th Thresholds) {
 		case e.Cost <= left:
 			e.Plan = PlanBuy
 			left -= e.Cost
-		default:
+		case e.DeferCost <= left:
 			e.Plan = PlanDefer
+			left -= e.DeferCost
+		default:
+			e.Plan = PlanShort
 		}
 	}
 }

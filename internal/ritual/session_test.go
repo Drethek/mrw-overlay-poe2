@@ -325,10 +325,15 @@ func TestBoughtTakesCostOff(t *testing.T) {
 	if s.Available() != 12158-165 {
 		t.Fatalf("after undo: %d", s.Available())
 	}
-	// Deferring a bought reward undoes the purchase.
+	// Deferring a bought reward undoes the purchase and takes the defer
+	// cost (10% of 165, rounded up) instead.
+	s.ToggleDeferred(omen.Key)
+	if s.Available() != 12158-17 {
+		t.Fatalf("after defer: %d", s.Available())
+	}
 	s.ToggleDeferred(omen.Key)
 	if s.Available() != 12158 {
-		t.Fatalf("after defer: %d", s.Available())
+		t.Fatalf("after undefer: %d", s.Available())
 	}
 	// The next reading after the purchase (11,993) is not taken for a
 	// misread.
@@ -336,5 +341,38 @@ func TestBoughtTakesCostOff(t *testing.T) {
 	s.SetAvailable(11993)
 	if s.Available() != 11993 {
 		t.Fatalf("reading after buy: %d", s.Available())
+	}
+}
+
+// Deferring costs 10% of the cost in PoE 2: with 158 Tribute the Omen (165)
+// can be deferred for 17, the Howl (6,882) neither bought nor deferred
+// (689); a Defer cost read off the screen wins over the 10%.
+func TestPlanDeferNeedsDeferCost(t *testing.T) {
+	if DeferCost(165, 0) != 17 || DeferCost(6882, 0) != 689 || DeferCost(1000, 0) != 100 || DeferCost(1000, 120) != 120 || DeferCost(0, 0) != 0 {
+		t.Fatal("DeferCost")
+	}
+	entries := priced([]Entry{
+		{Name: "Omen of Bartering", ValueEx: 105, Priced: true, Cost: 165},
+		{Name: "Alpha's Howl", ValueEx: 470, Priced: true, Cost: 6882},
+		{Name: "Skysliver", ValueEx: 14, Priced: true, Cost: 3920},
+	})
+	Plan(entries, 158, DefaultThresholds)
+	plans, _ := planOf(entries)
+	if plans["Omen of Bartering"] != PlanDefer || plans["Alpha's Howl"] != PlanShort || plans["Skysliver"] != PlanPass {
+		t.Fatalf("plans: %v", plans)
+	}
+	if Advice(entries) != "" {
+		t.Fatal("a reward worth waiting for: no reroll")
+	}
+	// Defers come off what is left: 30 Tribute defers the Omen (17) but
+	// then not a second 20-Tribute defer.
+	two := priced([]Entry{
+		{Name: "A", ValueEx: 100, Priced: true, Cost: 165},
+		{Name: "B", ValueEx: 50, Priced: true, Cost: 200},
+	})
+	Plan(two, 30, DefaultThresholds)
+	plans, _ = planOf(two)
+	if plans["A"] != PlanDefer || plans["B"] != PlanShort {
+		t.Fatalf("plans: %v", plans)
 	}
 }
