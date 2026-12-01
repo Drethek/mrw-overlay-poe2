@@ -224,16 +224,18 @@ func Run(opt Options) {
 		e.Cancel()
 	})
 
-	// The Ritual altar list: like the price check, a small window that takes
-	// the focus, so Escape or a click back in the game hides it; the list it
-	// shows stays in memory for the next check at the same altar.
+	// The Ritual altar list: a small window over the game that takes the
+	// mouse (its buttons, dragging, resizing) but never the focus, so the
+	// game keeps the keys and the Ritual shortcut reads the next reward
+	// straight away. Escape in the game or its close button hides it; the
+	// list stays in memory for the next check at the same altar.
+	const ritualExStyle = 0x08000000 | 0x80 | 0x8 // NOACTIVATE, TOOLWINDOW, TOPMOST
 	ritualWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name: "ritual", Title: "MrW Overlay · Ritual", Width: ritualWidth, Height: ritualHeight,
 		MinWidth: 300, MinHeight: 220,
 		Frameless: true, AlwaysOnTop: true, Hidden: true,
-		HideOnEscape: true, HideOnFocusLost: !opt.Show,
 		BackgroundColour: svc.uiThemeBackground(),
-		Windows:          application.WindowsWindow{HiddenOnTaskbar: true},
+		Windows:          application.WindowsWindow{HiddenOnTaskbar: true, ExStyle: ritualExStyle},
 		URL:              "/?view=ritual",
 	})
 	ritualWindow.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {

@@ -49,11 +49,13 @@ type ritualState struct {
 	// placed is the game client area the list was last laid over: once
 	// shown, the window keeps where and how big the player left it until
 	// the game's area changes.
-	placed  image.Rectangle
-	session ritual.Session
-	last    string
-	message string
-	seq     int
+	placed image.Rectangle
+	// watching is set while Escape is polled for the list on screen.
+	watching bool
+	session  ritual.Session
+	last     string
+	message  string
+	seq      int
 }
 
 // GetRitualView returns the altar list, for a window that opens after the
@@ -75,6 +77,7 @@ func (s *AppService) ResetRitualSession() RitualView {
 	if s.app != nil {
 		s.app.Event.Emit("ritual-view", view)
 	}
+	s.ritualFocusBack()
 	return view
 }
 
@@ -91,6 +94,7 @@ func (s *AppService) ToggleRitualDeferred(key string) RitualView {
 	if s.app != nil {
 		s.app.Event.Emit("ritual-view", view)
 	}
+	s.ritualFocusBack()
 	return view
 }
 
@@ -107,7 +111,16 @@ func (s *AppService) ToggleRitualBought(key string) RitualView {
 	if s.app != nil {
 		s.app.Event.Emit("ritual-view", view)
 	}
+	s.ritualFocusBack()
 	return view
+}
+
+// ritualFocusBack returns the keys to the game after a click on the list,
+// should Windows have given them to it.
+func (s *AppService) ritualFocusBack() {
+	if s.ritualWindow != nil {
+		giveFocusBack(s.ritualWindow)
+	}
 }
 
 // HideRitual hides the altar list; the rewards checked stay for the next
@@ -249,15 +262,21 @@ func (s *AppService) readRitualReward() (ritual.Entry, ritual.Tribute, string) {
 	return entry, tribute, ""
 }
 
-// showRitualWindow sizes the altar list to the UI size and lays it over
-// the game by its right edge (see ritual.PanelRect) the first time; after
-// that it keeps the place and size the player gave it (it can be dragged
-// by its header and resized by its edges) until the game window changes.
-// Without the game it opens in the middle of the screen. It takes the focus like the price
-// check, so Escape or a click back in the game hides it.
+// showRitualWindow brings up the altar list without taking the focus from
+// the game. Already on screen, it is left as it is: the page takes the new
+// list from the "ritual-view" event, so it updates in place. The first
+// time (or once the game window changed) it is sized to the UI size and
+// laid over the game by its right edge (see ritual.PanelRect); after that
+// it keeps the place and size the player gave it (dragged by its header,
+// resized by its edges). Without the game it opens in the middle of the
+// screen.
 func (s *AppService) showRitualWindow() {
 	w := s.ritualWindow
 	if w == nil {
+		return
+	}
+	if w.IsVisible() {
+		giveFocusBack(w)
 		return
 	}
 	s.overlayMu.RLock()
@@ -276,22 +295,55 @@ func (s *AppService) showRitualWindow() {
 	keep := ok && s.ritual.placed == client
 	s.ritual.placed = client
 	s.ritual.mu.Unlock()
-	if keep {
-		// Moved or resized by the player: shown as they left it.
-		w.Show()
-		w.Focus()
-		return
-	}
 	r := ritual.PanelRect(client, int(ritualWidth*scale*dpi), int(ritualHeight*scale*dpi))
-	if !ok || r.Empty() {
+	switch {
+	case keep:
+		// Shown as the player left it.
+		if b, ok := overlay.WindowRect(hwnd); ok {
+			r = b
+		}
+	case !ok || r.Empty():
 		w.SetSize(int(ritualWidth*scale), int(ritualHeight*scale))
 		w.Center()
-		w.Show()
-		w.Focus()
+		r, _ = overlay.WindowRect(hwnd)
+	}
+	// Out of its own screen reads: the list must not be read as the
+	// tooltip it may cover.
+	overlay.ExcludeFromCapture(hwnd, true)
+	showOver(w, r)
+	giveFocusBack(w)
+	go s.hideRitualOnEscape()
+}
+
+// hideRitualOnEscape hides the altar list when Escape is pressed in the
+// game (which also closes the Ritual window there). The list never has the
+// focus, so it cannot see the key itself; the key is polled only while the
+// list is on screen, and a press already down when it appears counts only
+// once released.
+func (s *AppService) hideRitualOnEscape() {
+	s.ritual.mu.Lock()
+	if s.ritual.watching {
+		s.ritual.mu.Unlock()
 		return
 	}
-	overlay.MoveTo(hwnd, r)
-	w.Show()
-	overlay.MoveTo(hwnd, r)
-	w.Focus()
+	s.ritual.watching = true
+	s.ritual.mu.Unlock()
+	defer func() {
+		s.ritual.mu.Lock()
+		s.ritual.watching = false
+		s.ritual.mu.Unlock()
+	}()
+	held, start := overlay.EscapeDown(), time.Now()
+	for range time.Tick(50 * time.Millisecond) {
+		w := s.ritualWindow
+		if w == nil || !w.IsVisible() && time.Since(start) > time.Second {
+			return
+		}
+		down := overlay.EscapeDown()
+		if down && !held && overlay.IsGameWindow(overlay.ForegroundWindow()) {
+			w.Hide()
+			return
+		}
+		held = down
+	}
 }
