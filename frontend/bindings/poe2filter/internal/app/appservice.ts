@@ -524,19 +524,19 @@ export function GetTradeCatalog(): $CancellablePromise<overlay$0.Catalog> {
 }
 
 /**
- * GetTrialView returns the marks on screen, for a window that opens after
- * the read; once they are hidden it returns none.
- */
-export function GetTrialView(): $CancellablePromise<$models.TrialView> {
-    return $Call.ByID(957569272);
-}
-
-/**
  * GetTradeHistory returns the kept sales of the current league and their
  * totals.
  */
 export function GetTradeHistory(): $CancellablePromise<$models.TradeHistoryView> {
     return $Call.ByID(3592112709);
+}
+
+/**
+ * GetTrialView returns the marks on screen, for a window that opens after
+ * the read; once they are hidden it returns none.
+ */
+export function GetTrialView(): $CancellablePromise<$models.TrialView> {
+    return $Call.ByID(957569272);
 }
 
 export function GetUIThemes(): $CancellablePromise<uitheme$0.State> {
