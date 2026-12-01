@@ -33,6 +33,7 @@ export type {
     LootStatusView,
     Meta,
     PublishInfo,
+    RitualView,
     SpeedrunActView,
     SpeedrunDeathArea,
     SpeedrunRunView,

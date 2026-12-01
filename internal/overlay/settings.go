@@ -118,6 +118,11 @@ type Settings struct {
 	SpeedrunCorner   string  `json:"speedrun_corner,omitempty"`
 	SpeedrunX        float64 `json:"speedrun_x,omitempty"`
 	SpeedrunY        float64 `json:"speedrun_y,omitempty"`
+	// RitualHotkey checks the Ritual reward under the cursor: its worth,
+	// its Tribute cost and its worth per 1,000 Tribute, added to the list
+	// of rewards checked at the current altar. The screen is read only
+	// when it is pressed.
+	RitualHotkey string `json:"ritual_hotkey"`
 }
 
 // The loot box's lines, in the order it shows them: the scan's state, the
@@ -181,7 +186,7 @@ const DefaultExpeditionCorner = "top-left"
 // DefaultSettings leaves the overlay off: it registers a global shortcut and
 // sends keys to the game, so players opt in from Settings.
 func DefaultSettings() Settings {
-	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", SpeedrunHotkey: "Alt+T"}
+	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", SpeedrunHotkey: "Alt+T", RitualHotkey: "Alt+R"}
 }
 
 // DefaultLiveSound is a short chime distinct from the loot filter's drops.
@@ -207,7 +212,7 @@ func (s Settings) uses(key string) bool {
 // DistinctHotkeys reports whether every shortcut differs from the others.
 func (s Settings) DistinctHotkeys() error {
 	seen := map[string]bool{}
-	keys := []string{s.Hotkey, s.MarketHotkey, s.CraftHotkey, s.HideHotkey, s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey, s.PanelHotkey}
+	keys := []string{s.Hotkey, s.MarketHotkey, s.CraftHotkey, s.HideHotkey, s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey, s.RitualHotkey, s.PanelHotkey}
 	for _, c := range s.Commands {
 		keys = append(keys, c.Hotkey)
 	}
@@ -313,6 +318,12 @@ func (s *Settings) Normalize() {
 		// As with Alt+Q: a player who already gave Alt+T to something else
 		// keeps it.
 		s.SpeedrunHotkey = ""
+	}
+	s.RitualHotkey = strings.TrimSpace(s.RitualHotkey)
+	if strings.EqualFold(s.RitualHotkey, "Alt+R") && (s.uses("Alt+R") || slices.ContainsFunc([]string{s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey}, func(k string) bool { return strings.EqualFold(k, "Alt+R") })) {
+		// As with Alt+Q: a player who already gave Alt+R to something else
+		// keeps it.
+		s.RitualHotkey = ""
 	}
 	if s.Commands == nil {
 		s.Commands = DefaultChatCommands()

@@ -1696,6 +1696,8 @@
                         <p class="desc hint">{t('expedition.undoHotkeyHint')}</p>
                         <label class="field stack"><span>{t('expedition.resetHotkey')}</span><HotkeyInput label={t('expedition.resetHotkey')} bind:value={overlaySettings.expedition_reset_hotkey} onchange={queueOverlaySave} /></label>
                         <p class="desc hint">{t('expedition.resetHotkeyHint')}</p>
+                        <label class="field stack"><span>{t('ritual.hotkey')}</span><HotkeyInput label={t('ritual.hotkey')} bind:value={overlaySettings.ritual_hotkey} onchange={queueOverlaySave} /></label>
+                        <p class="desc hint">{t('ritual.hotkeyHint')}</p>
                         <label class="field stack"><span>{t('tracker.hotkey')}</span><HotkeyInput label={t('tracker.hotkey')} bind:value={overlaySettings.tracker_hotkey} onchange={queueOverlaySave} /></label>
                         <p class="desc hint">{t('tracker.hotkeyHint')}</p>
                         <label class="field stack"><span>{t('speedrun.hotkey')}</span><HotkeyInput label={t('speedrun.hotkey')} bind:value={overlaySettings.speedrun_hotkey} onchange={queueOverlaySave} /></label>

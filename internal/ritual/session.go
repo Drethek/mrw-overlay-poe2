@@ -1,0 +1,206 @@
+package ritual
+
+import (
+	"cmp"
+	"image"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Plans for a checked reward, given the Tribute the player has.
+const (
+	PlanBuy   = "buy"
+	PlanDefer = "defer"
+)
+
+// Entry is one reward checked at the altar.
+type Entry struct {
+	// Key tells the same reward checked twice: its name, count and cost.
+	Key string `json:"key"`
+	// Name is the reward's English name; Display the name as the game
+	// showed it ("" when the same).
+	Name    string `json:"name"`
+	Display string `json:"display,omitempty"`
+	// Base is the base type of a named item (a rare's, a unique's); ""
+	// when the name is the base.
+	Base   string `json:"base,omitempty"`
+	Rarity string `json:"rarity"`
+	// Count is the reward's stack (1 for an item that does not stack).
+	Count int `json:"count"`
+	// ValueEx is the reward's worth in Exalted Orbs, the whole stack's;
+	// Priced is false when the price list does not know it (a rare, a
+	// magic item, a unique it does not carry), ValueEx then 0.
+	ValueEx float64 `json:"valueEx"`
+	Priced  bool    `json:"priced"`
+	// Cost and Defer are the Tribute it costs and deferring it costs; 0
+	// when not read.
+	Cost  int `json:"cost"`
+	Defer int `json:"defer"`
+	// PerK is ValueEx per 1,000 Tribute; 0 without a price or a cost.
+	PerK float64 `json:"perK"`
+	// Affordable is set when Cost fits the Tribute the player has; Plan is
+	// what to do with it (PlanBuy, PlanDefer) when the session knows that
+	// Tribute, else "".
+	Affordable bool   `json:"affordable"`
+	Plan       string `json:"plan,omitempty"`
+	// Order is when it was checked, the first being 1.
+	Order int `json:"order"`
+}
+
+// ValuePerK is a reward's worth per 1,000 Tribute; ok is false without a
+// price or a cost, where no ratio can be told.
+func ValuePerK(valueEx float64, cost int) (float64, bool) {
+	if valueEx <= 0 || cost <= 0 {
+		return 0, false
+	}
+	return valueEx / float64(cost) * 1000, true
+}
+
+// EntryKey is the key of a reward: one checked again (the cursor back on
+// it) replaces the first check rather than listing it twice.
+func EntryKey(name string, count, cost int) string {
+	return strings.ToLower(strings.TrimSpace(name)) + "|" + strconv.Itoa(count) + "|" + strconv.Itoa(cost)
+}
+
+// Session is the rewards checked at the current altar. It lives in memory
+// only and is not safe for concurrent use; the caller guards it.
+type Session struct {
+	entries   []Entry
+	available int
+	order     int
+	// Place is the game instance the altar stands in ("" when unknown): a
+	// check in another one starts a new session.
+	Place string
+	// Last is when a reward was last checked.
+	Last time.Time
+}
+
+// Add puts a checked reward in the session, replacing an earlier check of
+// the same reward, and returns the entry as stored.
+func (s *Session) Add(e Entry, now time.Time) Entry {
+	if e.Count < 1 {
+		e.Count = 1
+	}
+	e.Key = EntryKey(e.Name, e.Count, e.Cost)
+	e.PerK, _ = ValuePerK(e.ValueEx, e.Cost)
+	if !e.Priced {
+		e.ValueEx, e.PerK = 0, 0
+	}
+	s.order++
+	e.Order = s.order
+	if i := slices.IndexFunc(s.entries, func(o Entry) bool { return o.Key == e.Key }); i >= 0 {
+		if e.Defer == 0 {
+			e.Defer = s.entries[i].Defer
+		}
+		s.entries[i] = e
+	} else {
+		s.entries = append(s.entries, e)
+	}
+	s.Last = now
+	return e
+}
+
+// SetAvailable records the Tribute the player has (0 leaves it as it was:
+// the header was not read this time).
+func (s *Session) SetAvailable(n int) {
+	if n > 0 {
+		s.available = n
+	}
+}
+
+// Available is the Tribute the player has, 0 when never read.
+func (s *Session) Available() int { return s.available }
+
+// Len is the number of rewards checked.
+func (s *Session) Len() int { return len(s.entries) }
+
+// Clear empties the session.
+func (s *Session) Clear() {
+	*s = Session{}
+}
+
+// Entries are the checked rewards, best value per Tribute first, each with
+// its plan.
+func (s *Session) Entries() []Entry {
+	out := slices.Clone(s.entries)
+	Sort(out)
+	Plan(out, s.available)
+	return out
+}
+
+// rank sorts a reward into its group: priced with a cost (ranked by value
+// per Tribute), priced without a cost, then unpriced.
+func rank(e Entry) int {
+	switch {
+	case e.Priced && e.Cost > 0:
+		return 0
+	case e.Priced:
+		return 1
+	}
+	return 2
+}
+
+// Sort orders rewards by value per 1,000 Tribute, highest first. Rewards
+// with no ratio follow: priced ones by worth, then the unpriced; ties go to
+// the reward checked first.
+func Sort(entries []Entry) {
+	slices.SortStableFunc(entries, func(a, b Entry) int {
+		if c := cmp.Compare(rank(a), rank(b)); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(b.PerK, a.PerK); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(b.ValueEx, a.ValueEx); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Order, b.Order)
+	})
+}
+
+// Plan marks what to buy now with the Tribute available, the entries
+// sorted (see Sort): going down the list, each priced reward that still
+// fits what is left is bought; the others are candidates to defer. A reward
+// with no price or no cost gets no plan, only Affordable. With available
+// unknown (0) nothing is planned.
+func Plan(entries []Entry, available int) {
+	left := available
+	for i := range entries {
+		e := &entries[i]
+		e.Plan = ""
+		e.Affordable = available > 0 && e.Cost > 0 && e.Cost <= available
+		if available <= 0 || e.Cost <= 0 || !e.Priced {
+			continue
+		}
+		if e.Cost <= left {
+			e.Plan = PlanBuy
+			left -= e.Cost
+		} else {
+			e.Plan = PlanDefer
+		}
+	}
+}
+
+// PanelRect places the altar list over the game's client area (physical
+// pixels) for a list of w by h physical pixels: by the right edge, under
+// the minimap, clear of the Ritual window in the middle. The place is a
+// share of the client area, so it holds at 1080p, 1440p, 4K and on
+// ultrawide screens alike; a list taller than three quarters of the game
+// is cut to that (its page scrolls).
+func PanelRect(client image.Rectangle, w, h int) image.Rectangle {
+	if client.Empty() || w <= 0 || h <= 0 {
+		return image.Rectangle{}
+	}
+	cw, ch := float64(client.Dx()), float64(client.Dy())
+	w = min(w, int(cw*0.9))
+	h = min(h, int(ch*0.75))
+	x := client.Max.X - w - int(cw*0.015)
+	y := client.Min.Y + int(ch*0.2)
+	if bottom := client.Max.Y - int(ch*0.02); y+h > bottom {
+		y = max(client.Min.Y, bottom-h)
+	}
+	x = max(client.Min.X, x)
+	return image.Rect(x, y, x+w, y+h)
+}

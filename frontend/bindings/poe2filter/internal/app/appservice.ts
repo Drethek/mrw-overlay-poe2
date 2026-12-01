@@ -459,6 +459,14 @@ export function GetOverlaySnapshot(): $CancellablePromise<overlay$0.Snapshot> {
     return $Call.ByID(1981238389);
 }
 
+/**
+ * GetRitualView returns the altar list, for a window that opens after the
+ * check.
+ */
+export function GetRitualView(): $CancellablePromise<$models.RitualView> {
+    return $Call.ByID(1909075297);
+}
+
 export function GetSavedOverlaySearches(): $CancellablePromise<overlay$0.SearchLibrary> {
     return $Call.ByID(2874335354);
 }
@@ -538,6 +546,14 @@ export function HideOverlay(): $CancellablePromise<void> {
  */
 export function HidePanel(): $CancellablePromise<void> {
     return $Call.ByID(755575069);
+}
+
+/**
+ * HideRitual hides the altar list; the rewards checked stay for the next
+ * check at the same altar.
+ */
+export function HideRitual(): $CancellablePromise<void> {
+    return $Call.ByID(3585025498);
 }
 
 /**
@@ -881,6 +897,13 @@ export function ReportProfile(id: string, reason: string, note: string): $Cancel
  */
 export function ResetExpeditionMap(): $CancellablePromise<$models.ExpeditionHistoryView> {
     return $Call.ByID(2766594263);
+}
+
+/**
+ * ResetRitualSession empties the altar list (its "Clear altar" button).
+ */
+export function ResetRitualSession(): $CancellablePromise<$models.RitualView> {
+    return $Call.ByID(110076049);
 }
 
 /**

@@ -412,6 +412,14 @@ export interface Settings {
     "speedrun_corner"?: string;
     "speedrun_x"?: number;
     "speedrun_y"?: number;
+
+    /**
+     * RitualHotkey checks the Ritual reward under the cursor: its worth,
+     * its Tribute cost and its worth per 1,000 Tribute, added to the list
+     * of rewards checked at the current altar. The screen is read only
+     * when it is pressed.
+     */
+    "ritual_hotkey": string;
 }
 
 /**

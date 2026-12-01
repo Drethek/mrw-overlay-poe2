@@ -94,14 +94,14 @@ func (s *AppService) setGameActive(active bool, hwnd uintptr) {
 }
 
 // overGame tells whether hwnd is one of the app's small windows over the
-// game: the price check, the Expedition labels, the inventory card, a box
-// or a grip. The market and the craft window are not: the boxes, laid
+// game: the price check, the Expedition labels, the inventory card, the
+// Ritual altar list, a box or a grip. The market and the craft window are not: the boxes, laid
 // above every other window, would cover them.
 func (s *AppService) overGame(hwnd uintptr) bool {
 	if hwnd == 0 {
 		return false
 	}
-	wins := append([]application.Window{s.overlayWindow, s.expeditionWindow, s.invScanWindow}, s.boxWindows()...)
+	wins := append([]application.Window{s.overlayWindow, s.expeditionWindow, s.invScanWindow, s.ritualWindow}, s.boxWindows()...)
 	for _, g := range s.grips {
 		wins = append(wins, g)
 	}
