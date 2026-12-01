@@ -42,3 +42,5 @@ func SetOCRLanguage(string) {}
 func OCRLanguageInstalled(string) bool { return false }
 
 func LeftButtonDown() bool { return false }
+
+func EscapeDown() bool { return false }

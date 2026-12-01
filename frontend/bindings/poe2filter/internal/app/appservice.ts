@@ -1134,6 +1134,24 @@ export function Themes(): $CancellablePromise<filter$0.Theme[] | null> {
 }
 
 /**
+ * ToggleRitualBought marks a reward of the altar list as bought (or takes
+ * the mark off): its cost comes off the Tribute available at once, and it
+ * leaves the Buy/Defer/Pass plan and the reroll advice.
+ */
+export function ToggleRitualBought(key: string): $CancellablePromise<$models.RitualView> {
+    return $Call.ByID(399447809, key);
+}
+
+/**
+ * ToggleRitualDeferred marks a reward of the altar list as deferred in the
+ * game (or takes the mark off): it then leaves the Buy/Defer/Pass plan and
+ * the reroll advice.
+ */
+export function ToggleRitualDeferred(key: string): $CancellablePromise<$models.RitualView> {
+    return $Call.ByID(3554821121, key);
+}
+
+/**
  * ToggleSpeedrunExpanded switches the box between the clock alone and every
  * act's split.
  */

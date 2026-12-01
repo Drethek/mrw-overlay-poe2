@@ -42,6 +42,14 @@
     return e.count > 1 ? `${e.count}× ${name}` : name
   }
 
+  async function toggleDeferred(e: Entry) {
+    accept(await AppService.ToggleRitualDeferred(e.key))
+  }
+
+  async function toggleBought(e: Entry) {
+    accept(await AppService.ToggleRitualBought(e.key))
+  }
+
   async function reset() {
     accept(await AppService.ResetRitualSession())
   }
@@ -57,6 +65,9 @@
     <button class="close" title={t('window.close')} onclick={() => AppService.HideRitual()}>×</button>
   </header>
 
+  {#if view?.advice === 'reroll'}
+    <p class="advice">{t('ritual.reroll')}</p>
+  {/if}
   {#if view?.message}
     <p class="notice">{t(view.message === 'error' ? 'ritual.error' : 'ritual.noItem')}</p>
   {/if}
@@ -67,14 +78,30 @@
     {:else}
       <ol>
         {#each entries as e (e.key)}
-          <li class:last={e.key === view?.last} class:buy={e.plan === 'buy'} class:defer={e.plan === 'defer'}>
+          <li class:last={e.key === view?.last} class:buy={e.plan === 'buy'} class:defer={e.plan === 'defer'} class:pass={e.plan === 'pass'} class:short={e.plan === 'short'} class:deferred={e.deferred || e.bought}>
             <div class="row">
               <span class="name rarity-{e.rarity}" title={e.base ? `${title(e)} · ${e.base}` : title(e)}>{title(e)}</span>
-              {#if e.plan === 'buy'}
+              {#if e.bought}
+                <span class="tag done">{t('ritual.boughtTag')}</span>
+              {:else if e.deferred}
+                <span class="tag done">{t('ritual.deferredTag')}</span>
+              {:else if e.plan === 'buy'}
                 <span class="tag buy">{t('ritual.buy')}</span>
               {:else if e.plan === 'defer'}
                 <span class="tag defer">{t('ritual.deferTag')}</span>
+              {:else if e.plan === 'pass'}
+                <span class="tag pass">{t('ritual.pass')}</span>
+              {:else if e.plan === 'short'}
+                <span class="tag short" title={t('ritual.shortHint')}>{t('ritual.short')}</span>
+              {:else if !e.priced}
+                <span class="tag check">{t('ritual.check')}</span>
               {/if}
+              <button class="mark" class:on={e.bought} title={t(e.bought ? 'ritual.unbuyHint' : 'ritual.boughtHint')} onclick={() => toggleBought(e)}>
+                {e.bought ? t('ritual.undo') : t('ritual.markBought')}
+              </button>
+              <button class="mark" class:on={e.deferred} title={t(e.deferred ? 'ritual.undeferHint' : 'ritual.deferredHint')} onclick={() => toggleDeferred(e)}>
+                {e.deferred ? t('ritual.undo') : t('ritual.markDeferred')}
+              </button>
             </div>
             <div class="row figures">
               {#if e.priced}
@@ -85,8 +112,8 @@
               <span class="cost" class:missing={!e.cost} class:short={!!view?.available && !!e.cost && !e.affordable}>
                 {e.cost ? t('ritual.cost', tribute(e.cost)) : t('ritual.costUnknown')}
               </span>
-              {#if e.defer}
-                <span class="defer-cost">{t('ritual.deferCost', tribute(e.defer))}</span>
+              {#if e.deferCost}
+                <span class="defer-cost">{t('ritual.deferCost', tribute(e.deferCost))}</span>
               {/if}
             </div>
             {#if e.perK > 0}
@@ -127,6 +154,17 @@
   .tag { padding:0 6px; border:1px solid currentColor; border-radius:2px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
   .tag.buy { color:var(--ui-ok,#5fae5a); }
   .tag.defer { color:var(--ui-warn,#c9a13b); }
+  .tag.pass { color:var(--ui-bad,#d54a45); }
+  .tag.check { color:var(--muted); }
+  .tag.short { color:var(--ui-bad,#d54a45); }
+  li.short { border-left-color:var(--ui-bad,#d54a45); }
+  .tag.done { color:var(--muted); }
+  li.deferred { opacity:.45; border-left-color:var(--ui-line,#34342e); }
+  .mark { padding:0 6px; border:1px solid var(--ui-line-strong,#4b473b); border-radius:2px; background:transparent; color:var(--ui-text-2,#a6a89e); font-size:10px; white-space:nowrap; }
+  .mark:hover { color:var(--gold-bright); }
+  .mark.on { color:var(--gold-bright); border-color:var(--gold,#a88d55); }
+  li.pass { border-left-color:var(--ui-bad,#d54a45); opacity:.7; }
+  .advice { margin:0; padding:6px 10px; border-bottom:1px solid var(--ui-line,#34342e); background:var(--ui-sunk,#111311); color:var(--gold-bright); font-family:var(--serif); font-size:13px; text-align:center; }
   .figures { margin-top:3px; font-size:12px; color:var(--ui-text-2,#a6a89e); flex-wrap:wrap; column-gap:12px; }
   .value { color:var(--gold-bright); font-weight:600; }
   .unpriced { color:var(--ui-warn,#c9a13b); }

@@ -129,6 +129,13 @@ type Settings struct {
 	// of rewards checked at the current altar. The screen is read only
 	// when it is pressed.
 	RitualHotkey string `json:"ritual_hotkey"`
+	// RitualMinValueEx and RitualMinPerK are when the altar list calls a
+	// priced reward worth taking: worth at least this many Exalted Orbs,
+	// and at least RitualMinPerK of them per 1,000 Tribute. Below either it
+	// is marked Pass; with every checked reward a Pass the list suggests a
+	// reroll.
+	RitualMinValueEx float64 `json:"ritual_min_value_ex"`
+	RitualMinPerK    float64 `json:"ritual_min_per_k"`
 	// AnointHotkey opens the market window on its anoint lookup. No key by
 	// default: the lookup is always one tab away in the market.
 	AnointHotkey string `json:"anoint_hotkey"`
@@ -195,8 +202,16 @@ const DefaultExpeditionCorner = "top-left"
 // DefaultSettings leaves the overlay off: it registers a global shortcut and
 // sends keys to the game, so players opt in from Settings.
 func DefaultSettings() Settings {
-	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", SpeedrunHotkey: "Alt+T", TrialHotkey: "Alt+W", RitualHotkey: "Alt+R"}
+	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", SpeedrunHotkey: "Alt+T", TrialHotkey: "Alt+W", RitualHotkey: "Alt+R", RitualMinValueEx: DefaultRitualMinValueEx, RitualMinPerK: DefaultRitualMinPerK}
 }
+
+// The altar list's default thresholds: a reward under 2 ex is vendor
+// fodder, one under 10 ex per 1,000 Tribute spends Tribute better kept for
+// the next offers.
+const (
+	DefaultRitualMinValueEx = 2
+	DefaultRitualMinPerK    = 10
+)
 
 // DefaultLiveSound is a short chime distinct from the loot filter's drops.
 const DefaultLiveSound = "ShExalted"
@@ -348,6 +363,13 @@ func (s *Settings) Normalize() {
 		// As with Alt+Q: a player who already gave Alt+R to something else
 		// keeps it.
 		s.RitualHotkey = ""
+	}
+	s.RitualMinValueEx = max(s.RitualMinValueEx, 0)
+	s.RitualMinPerK = max(s.RitualMinPerK, 0)
+	if s.RitualMinValueEx == 0 && s.RitualMinPerK == 0 {
+		// Both off would mark nothing Pass; it is what a first build
+		// without the defaults saved, so it gets them back.
+		s.RitualMinValueEx, s.RitualMinPerK = DefaultRitualMinValueEx, DefaultRitualMinPerK
 	}
 	if s.Commands == nil {
 		s.Commands = DefaultChatCommands()

@@ -8,6 +8,7 @@
 package ritual
 
 import (
+	"image"
 	"math"
 	"regexp"
 	"strconv"
@@ -118,8 +119,12 @@ const (
 // the recognizer confuses with digits written as letters.
 var fold = strings.NewReplacer("0", "O", "1", "I", "|", "I", "5", "S", "8", "B")
 
-// lineWords tells which of the Tribute words a line holds, each forgiven a
-// misread letter or two ("TRIBUT", "TR1BUTE", "C0ST", "DEFFER").
+// lineWords tells which of the Tribute words a line holds. The recognizer's
+// digit-for-letter misreads are folded back ("TR1BUTE", "C0ST"), and only
+// TRIBUTE, long enough to stay apart from other words, is forgiven one more
+// misread letter ("TRIBUT"). Item modifiers must not pass for these words:
+// "Attributes" is two letters from "Tributes", "Cast" and "Most" one from
+// "Cost", and a unique's tooltip is full of them.
 func lineWords(text string) int {
 	kinds := 0
 	for _, field := range strings.FieldsFunc(strings.ToUpper(text), func(r rune) bool {
@@ -127,11 +132,12 @@ func lineWords(text string) int {
 	}) {
 		w := fold.Replace(field)
 		switch {
-		case near(w, "TRIBUTE", 2) || near(w, "TRIBUTES", 2):
+		case strings.Contains(w, "ATTRIB"):
+		case near(w, "TRIBUTE", 1) || near(w, "TRIBUTES", 1):
 			kinds |= wordTribute
-		case near(w, "DEFER", 1) || near(w, "DEFERRING", 2) || near(w, "DEFERS", 1):
+		case w == "DEFER" || w == "DEFERS" || w == "DEFERRED" || near(w, "DEFERRING", 1):
 			kinds |= wordDefer
-		case near(w, "COST", 1) || near(w, "COSTS", 1):
+		case w == "COST" || w == "COSTS":
 			kinds |= wordCost
 		}
 	}
@@ -145,92 +151,213 @@ func near(word, want string, allowed int) bool {
 	return editDistance(word, want) <= allowed
 }
 
-// candidate is a line that names a Tribute figure, with its amount.
-type candidate struct {
-	line   overlay.OcrLine
-	kinds  int
-	amount int
+// multiplierRE is the cost as the Ritual tooltip writes it, the amount
+// with an "x" before the Tribute icon: "952x", "1.250x", "165 x".
+var multiplierRE = regexp.MustCompile(`(?:^|[^0-9A-Za-z])([0-9OoIl|SBZ.,']*[0-9][0-9OoIl|SBZ.,']*)\s?[xX×](?:[^A-Za-z]|$)`)
+
+// multiplied is the amount of a line written as a cost ("952x Tribute").
+func multiplied(text string) (int, bool) {
+	for _, m := range multiplierRE.FindAllStringSubmatch(text, -1) {
+		if n, ok := amount(m[1]); ok {
+			return n, true
+		}
+	}
+	return 0, false
+}
+
+// lineAmount is a line's amount, the "x" of a cost taken off ("952x").
+func lineAmount(text string) (int, bool) {
+	if n, ok := multiplied(text); ok {
+		return n, true
+	}
+	return ParseAmount(stripWords(text))
 }
 
 // ReadTribute finds the Tribute figures among the lines read off the game
 // (screen pixels) with the cursor at cursorX, cursorY.
 //
-// The hovered reward's cost is the line naming a cost nearest the cursor
-// (the tooltip opens beside it); without a "cost" word, the nearest line
-// naming Tribute. A line naming Defer is the Defer cost. The Tribute the
-// player has is the highest other line naming Tribute (the altar's header).
-// The amount may stand on the line itself or, after the Tribute icon, as a
-// line of its own on the same row.
+// PoE 2's Ritual tooltip ends with a "Cost:" line and, under it, the
+// amount with an "x" and the Tribute icon: "952x Tribute". The altar's
+// header writes what the player has with no "x": "12.158 Tribute". So the
+// cost is, in that order of trust, the nearest line to the cursor written
+// "<n>x Tribute"; the line right under a "Cost:" line; a "Cost" line with
+// its amount on it. The Tribute the player has is the topmost other line
+// naming Tribute with an amount: it is never taken as a cost, even when no
+// cost was read (a wrong cost would rank the list wrong; none shows as
+// such). A line naming Defer is the Defer cost.
 func ReadTribute(lines []overlay.OcrLine, cursorX, cursorY float64) Tribute {
-	var found []candidate
+	kinds := make([]int, len(lines))
 	for i, line := range lines {
-		kinds := lineWords(line.Text)
-		if kinds == 0 {
+		kinds[i] = lineWords(line.Text)
+	}
+	var t Tribute
+	costAt := -1
+	nearest := func(ok func(i int) (int, bool)) {
+		best := math.Inf(1)
+		for i, line := range lines {
+			if kinds[i]&wordDefer != 0 {
+				continue
+			}
+			n, found := ok(i)
+			if !found {
+				continue
+			}
+			if d := distance(line, cursorX, cursorY); d < best {
+				best, costAt, t.Cost = d, i, n
+			}
+		}
+	}
+	// "952x Tribute": the cost's own shape.
+	nearest(func(i int) (int, bool) {
+		if kinds[i]&wordTribute == 0 {
+			return 0, false
+		}
+		return multiplied(lines[i].Text)
+	})
+	// The line under "Cost:", the Tribute word or its "x" misread.
+	if costAt < 0 {
+		nearest(func(i int) (int, bool) {
+			if !underCost(lines, kinds, i) {
+				return 0, false
+			}
+			if n, ok := multiplied(lines[i].Text); ok {
+				return n, true
+			}
+			if kinds[i]&wordTribute != 0 {
+				return ParseAmount(stripWords(lines[i].Text))
+			}
+			return 0, false
+		})
+	}
+	// "Cost: 952 Tribute" on one line, or its amount boxed apart.
+	if costAt < 0 {
+		nearest(func(i int) (int, bool) {
+			if kinds[i]&wordCost == 0 {
+				return 0, false
+			}
+			if n, ok := ParseAmount(stripWords(lines[i].Text)); ok {
+				return n, true
+			}
+			return amountBeside(lines, i)
+		})
+	}
+	best := math.Inf(1)
+	for i, line := range lines {
+		if kinds[i]&wordDefer == 0 {
 			continue
+		}
+		n, ok := lineAmount(line.Text)
+		if !ok {
+			n, ok = amountBeside(lines, i)
+		}
+		if d := distance(line, cursorX, cursorY); ok && d < best {
+			best, t.Defer = d, n
+		}
+	}
+	top := math.Inf(1)
+	for i, line := range lines {
+		if i == costAt || kinds[i]&wordTribute == 0 || kinds[i]&wordDefer != 0 {
+			continue
+		}
+		if _, ok := multiplied(line.Text); ok || underCost(lines, kinds, i) {
+			continue // a cost, of this reward or another tooltip's
 		}
 		n, ok := ParseAmount(stripWords(line.Text))
 		if !ok {
 			n, ok = amountBeside(lines, i)
 		}
-		if ok {
-			found = append(found, candidate{line, kinds, n})
-		}
-	}
-	var t Tribute
-	costAt, deferAt := -1, -1
-	for pass := 0; pass < 2 && costAt < 0; pass++ {
-		best := math.Inf(1)
-		for i, c := range found {
-			if c.kinds&wordDefer != 0 {
-				continue
-			}
-			// First pass: lines naming a cost; then any Tribute line.
-			if pass == 0 && c.kinds&wordCost == 0 {
-				continue
-			}
-			if d := distance(c.line, cursorX, cursorY); d < best {
-				best, costAt = d, i
-			}
-		}
-	}
-	best := math.Inf(1)
-	for i, c := range found {
-		if c.kinds&wordDefer == 0 {
-			continue
-		}
-		if d := distance(c.line, cursorX, cursorY); d < best {
-			best, deferAt = d, i
-		}
-	}
-	if costAt >= 0 {
-		t.Cost = found[costAt].amount
-	}
-	if deferAt >= 0 {
-		t.Defer = found[deferAt].amount
-	}
-	top := math.Inf(1)
-	for i, c := range found {
-		if i == costAt || i == deferAt || c.kinds&wordTribute == 0 || c.kinds&(wordCost|wordDefer) != 0 {
-			continue
-		}
-		if c.line.Y < top {
-			top, t.Available = c.line.Y, c.amount
+		if ok && line.Y < top {
+			top, t.Available = line.Y, n
 		}
 	}
 	return t
 }
 
-// ReadTributeText finds the cost figures in item text copied from the
-// game, for a client that writes them there ("Tribute Cost: 1,250"). It has
-// no geometry, so the Tribute the player has is never taken from it.
-func ReadTributeText(text string) Tribute {
-	var t Tribute
-	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
-		kinds := lineWords(line)
-		if kinds&(wordTribute|wordDefer) == 0 {
+// ReadTributeIn is ReadTribute with the game's client area (screen
+// pixels) known. The Tribute the player has is then taken first from the
+// counter at the bottom centre of the screen, above the skill bar: a bare
+// number ("12.158") in large type that no tooltip covers. The header beside
+// the reroll button is often half under the hovered reward's tooltip and
+// loses digits ("158" for "12.158"); it is used only without the counter.
+func ReadTributeIn(lines []overlay.OcrLine, cursorX, cursorY float64, client image.Rectangle) Tribute {
+	t := ReadTribute(lines, cursorX, cursorY)
+	if n, ok := bottomCounter(lines, client); ok {
+		t.Available = n
+	}
+	return t
+}
+
+// bottomCounter is the Tribute counter at the bottom centre of the client
+// area: a line of digits and separators only, centred within 6% of the
+// width from the middle, in the bottom 15% of the height; the lowest such.
+func bottomCounter(lines []overlay.OcrLine, client image.Rectangle) (int, bool) {
+	if client.Empty() {
+		return 0, false
+	}
+	midX := float64(client.Min.X+client.Max.X) / 2
+	w, h := float64(client.Dx()), float64(client.Dy())
+	best, bestY, found := 0, math.Inf(-1), false
+	for _, l := range lines {
+		cx, cy := l.X+l.W/2, l.Y+l.H/2
+		if math.Abs(cx-midX) > 0.06*w || cy < float64(client.Min.Y)+0.85*h || cy > float64(client.Max.Y) {
 			continue
 		}
-		n, ok := ParseAmount(stripWords(line))
+		if strings.TrimFunc(l.Text, func(r rune) bool {
+			return unicode.IsDigit(r) || r == '.' || r == ',' || r == '\'' || unicode.IsSpace(r)
+		}) != "" {
+			continue // a word, a "1.783/1.783", a skill key
+		}
+		if n, ok := ParseAmount(l.Text); ok && cy > bestY {
+			best, bestY, found = n, cy, true
+		}
+	}
+	return best, found
+}
+
+// underCost tells a line standing right under a "Cost" line that carries
+// no amount itself: the tooltip's cost amount.
+func underCost(lines []overlay.OcrLine, kinds []int, i int) bool {
+	l := lines[i]
+	for j, c := range lines {
+		if j == i || kinds[j]&wordCost == 0 {
+			continue
+		}
+		if _, ok := ParseAmount(stripWords(c.Text)); ok {
+			continue
+		}
+		gap := l.Y - (c.Y + c.H)
+		if gap < -0.3*c.H || gap > 1.5*c.H {
+			continue
+		}
+		// Centred under it, or starting near its left edge.
+		if math.Abs((l.X+l.W/2)-(c.X+c.W/2)) <= max(l.W, c.W) || math.Abs(l.X-c.X) <= 3*c.H {
+			return true
+		}
+	}
+	return false
+}
+
+// ReadTributeText finds the cost figures in item text copied from the
+// game, for a client that writes them there ("Cost:" then "952x Tribute",
+// or "Tribute Cost: 1,250"). It has no geometry, so the Tribute the player
+// has is never taken from it.
+func ReadTributeText(text string) Tribute {
+	var t Tribute
+	afterCost := false
+	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		kinds := lineWords(line)
+		under := afterCost
+		afterCost = false
+		if kinds&wordCost != 0 {
+			if _, ok := ParseAmount(stripWords(line)); !ok {
+				afterCost = true
+				continue
+			}
+		}
+		if kinds&(wordTribute|wordDefer) == 0 && !under {
+			continue
+		}
+		n, ok := lineAmount(line)
 		if !ok {
 			continue
 		}

@@ -13,7 +13,28 @@ import (
 const (
 	PlanBuy   = "buy"
 	PlanDefer = "defer"
+	// PlanPass is a reward not worth its Tribute (see Thresholds).
+	PlanPass = "pass"
+	// PlanShort is a reward worth taking that the Tribute left neither
+	// buys nor defers.
+	PlanShort = "short"
 )
+
+// AdviceReroll is the session's advice when no checked reward is worth its
+// Tribute: reroll the altar's offers.
+const AdviceReroll = "reroll"
+
+// Thresholds say when a priced reward is worth taking: worth at least
+// MinValueEx Exalted Orbs and, with its cost read, at least MinPerK
+// Exalted Orbs per 1,000 Tribute. Below either it is to pass.
+type Thresholds struct {
+	MinValueEx float64 `json:"minValueEx"`
+	MinPerK    float64 `json:"minPerK"`
+}
+
+// DefaultThresholds are overlay.DefaultSettings' (2 ex, 10 ex per 1,000
+// Tribute), for tests and callers without settings.
+var DefaultThresholds = Thresholds{MinValueEx: 2, MinPerK: 10}
 
 // Entry is one reward checked at the altar.
 type Entry struct {
@@ -38,15 +59,38 @@ type Entry struct {
 	// when not read.
 	Cost  int `json:"cost"`
 	Defer int `json:"defer"`
+	// DeferCost is what deferring it takes: Defer when read, else the
+	// game's 10% of Cost (rounded up); 0 without a cost.
+	DeferCost int `json:"deferCost"`
 	// PerK is ValueEx per 1,000 Tribute; 0 without a price or a cost.
 	PerK float64 `json:"perK"`
 	// Affordable is set when Cost fits the Tribute the player has; Plan is
-	// what to do with it (PlanBuy, PlanDefer) when the session knows that
-	// Tribute, else "".
+	// what to do with it (PlanBuy, PlanDefer, PlanPass; see Plan), "" when
+	// that cannot be told.
 	Affordable bool   `json:"affordable"`
 	Plan       string `json:"plan,omitempty"`
+	// Deferred is set by the player once the reward was deferred in the
+	// game: it is left out of the plan and the advice (no Buy, Defer or
+	// Pass; it no longer competes for this altar's Tribute).
+	Deferred bool `json:"deferred"`
+	// Bought is set by the player once the reward was bought: like
+	// Deferred it leaves the plan and the advice, and its cost came off
+	// the Tribute available.
+	Bought bool `json:"bought"`
 	// Order is when it was checked, the first being 1.
 	Order int `json:"order"`
+}
+
+// DeferCost is the Tribute deferring a reward takes: the Defer cost read
+// off the screen, else 10% of its cost rounded up, as the game charges.
+func DeferCost(cost, deferRead int) int {
+	if deferRead > 0 {
+		return deferRead
+	}
+	if cost <= 0 {
+		return 0
+	}
+	return (cost + 9) / 10
 }
 
 // ValuePerK is a reward's worth per 1,000 Tribute; ok is false without a
@@ -94,6 +138,7 @@ func (s *Session) Add(e Entry, now time.Time) Entry {
 		if e.Defer == 0 {
 			e.Defer = s.entries[i].Defer
 		}
+		e.Deferred, e.Bought = s.entries[i].Deferred, s.entries[i].Bought
 		s.entries[i] = e
 	} else {
 		s.entries = append(s.entries, e)
@@ -102,12 +147,86 @@ func (s *Session) Add(e Entry, now time.Time) Entry {
 	return e
 }
 
+// ToggleDeferred marks the reward of key as deferred in the game, or takes
+// the mark off; false when no such reward was checked.
+func (s *Session) ToggleDeferred(key string) bool {
+	i := slices.IndexFunc(s.entries, func(e Entry) bool { return e.Key == key })
+	if i < 0 {
+		return false
+	}
+	e := &s.entries[i]
+	if e.Deferred {
+		s.undefer(e)
+		return true
+	}
+	if e.Bought {
+		s.unbuy(e)
+	}
+	e.Deferred = true
+	if d := DeferCost(e.Cost, e.Defer); d > 0 && s.available > 0 {
+		s.available = max(s.available-d, 0)
+	}
+	return true
+}
+
+func (s *Session) undefer(e *Entry) {
+	e.Deferred = false
+	if d := DeferCost(e.Cost, e.Defer); d > 0 && s.available > 0 {
+		s.available += d
+	}
+}
+
+// ToggleBought marks the reward of key as bought, taking its cost off the
+// Tribute available at once (the next reading of the screen confirms it),
+// or takes the mark off and gives the cost back; false when no such reward
+// was checked.
+func (s *Session) ToggleBought(key string) bool {
+	i := slices.IndexFunc(s.entries, func(e Entry) bool { return e.Key == key })
+	if i < 0 {
+		return false
+	}
+	e := &s.entries[i]
+	if e.Bought {
+		s.unbuy(e)
+		return true
+	}
+	if e.Deferred {
+		s.undefer(e)
+	}
+	e.Bought = true
+	if e.Cost > 0 && s.available > 0 {
+		s.available = max(s.available-e.Cost, 0)
+	}
+	return true
+}
+
+func (s *Session) unbuy(e *Entry) {
+	e.Bought = false
+	if e.Cost > 0 && s.available > 0 {
+		s.available += e.Cost
+	}
+}
+
 // SetAvailable records the Tribute the player has (0 leaves it as it was:
 // the header was not read this time).
+//
+// A reading that is the last one with its leading digits cut off ("158"
+// after "12.158": the header half under a tooltip) is a misread, not
+// Tribute spent, and is ignored.
 func (s *Session) SetAvailable(n int) {
-	if n > 0 {
-		s.available = n
+	if n <= 0 {
+		return
 	}
+	if s.available > n && truncated(s.available, n) {
+		return
+	}
+	s.available = n
+}
+
+// truncated tells whether n is the trailing digits of full.
+func truncated(full, n int) bool {
+	a, b := strconv.Itoa(full), strconv.Itoa(n)
+	return len(b) < len(a) && strings.HasSuffix(a, b)
 }
 
 // Available is the Tribute the player has, 0 when never read.
@@ -123,17 +242,40 @@ func (s *Session) Clear() {
 
 // Entries are the checked rewards, best value per Tribute first, each with
 // its plan.
-func (s *Session) Entries() []Entry {
+func (s *Session) Entries(th Thresholds) []Entry {
 	out := slices.Clone(s.entries)
 	Sort(out)
-	Plan(out, s.available)
+	Plan(out, s.available, th)
 	return out
 }
 
+// Advice is AdviceReroll when rewards were checked and none is worth
+// taking: none to buy, defer or wait for (short), at least one to pass. Rewards marked
+// deferred or bought have no plan, so they do not count. A reward to check by
+// hand (unpriced) or with its cost unread leaves it undecided ("").
+func Advice(entries []Entry) string {
+	pass := false
+	for _, e := range entries {
+		switch e.Plan {
+		case PlanBuy, PlanDefer, PlanShort:
+			return ""
+		case PlanPass:
+			pass = true
+		}
+	}
+	if pass {
+		return AdviceReroll
+	}
+	return ""
+}
+
 // rank sorts a reward into its group: priced with a cost (ranked by value
-// per Tribute), priced without a cost, then unpriced.
+// per Tribute), priced without a cost, unpriced, then those marked
+// deferred.
 func rank(e Entry) int {
 	switch {
+	case e.Deferred || e.Bought:
+		return 3
 	case e.Priced && e.Cost > 0:
 		return 0
 	case e.Priced:
@@ -160,25 +302,41 @@ func Sort(entries []Entry) {
 	})
 }
 
-// Plan marks what to buy now with the Tribute available, the entries
-// sorted (see Sort): going down the list, each priced reward that still
-// fits what is left is bought; the others are candidates to defer. A reward
-// with no price or no cost gets no plan, only Affordable. With available
-// unknown (0) nothing is planned.
-func Plan(entries []Entry, available int) {
+// Plan marks what to do with each reward, the entries sorted (see Sort):
+//   - a priced reward below the thresholds is to pass;
+//   - going down the list, each other priced reward with its cost read is
+//     to buy when the Tribute left covers its cost, else to defer when it
+//     covers deferring it (DeferCost), else short; what is bought or
+//     deferred comes off the Tribute left for the rewards after it. With
+//     the Tribute unknown (0) each is to buy;
+//   - a reward with no price or no cost read gets no plan, only
+//     Affordable; so does one the player marked deferred or bought.
+func Plan(entries []Entry, available int, th Thresholds) {
 	left := available
 	for i := range entries {
 		e := &entries[i]
 		e.Plan = ""
+		e.DeferCost = DeferCost(e.Cost, e.Defer)
 		e.Affordable = available > 0 && e.Cost > 0 && e.Cost <= available
-		if available <= 0 || e.Cost <= 0 || !e.Priced {
+		if !e.Priced || e.Deferred || e.Bought {
 			continue
 		}
-		if e.Cost <= left {
+		if e.ValueEx < th.MinValueEx || e.Cost > 0 && e.PerK < th.MinPerK {
+			e.Plan = PlanPass
+			continue
+		}
+		switch {
+		case e.Cost <= 0:
+		case available <= 0:
+			e.Plan = PlanBuy
+		case e.Cost <= left:
 			e.Plan = PlanBuy
 			left -= e.Cost
-		} else {
+		case e.DeferCost <= left:
 			e.Plan = PlanDefer
+			left -= e.DeferCost
+		default:
+			e.Plan = PlanShort
 		}
 	}
 }

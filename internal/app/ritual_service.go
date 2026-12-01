@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"image"
 	"log"
 	"sync"
 	"time"
@@ -32,17 +33,29 @@ type RitualView struct {
 	Available int            `json:"available"`
 	DivineEx  float64        `json:"divineEx"`
 	Last      string         `json:"last"`
-	Message   string         `json:"message"`
-	Hotkey    string         `json:"hotkey"`
-	Seq       int            `json:"seq"`
+	// Advice is ritual.AdviceReroll when no checked reward is worth its
+	// Tribute (every one a Pass), else "".
+	Advice string `json:"advice"`
+	// MinValueEx and MinPerK are the thresholds a Pass is judged by.
+	MinValueEx float64 `json:"minValueEx"`
+	MinPerK    float64 `json:"minPerK"`
+	Message    string  `json:"message"`
+	Hotkey     string  `json:"hotkey"`
+	Seq        int     `json:"seq"`
 }
 
 type ritualState struct {
-	mu      sync.Mutex
-	session ritual.Session
-	last    string
-	message string
-	seq     int
+	mu sync.Mutex
+	// placed is the game client area the list was last laid over: once
+	// shown, the window keeps where and how big the player left it until
+	// the game's area changes.
+	placed image.Rectangle
+	// watching is set while Escape is polled for the list on screen.
+	watching bool
+	session  ritual.Session
+	last     string
+	message  string
+	seq      int
 }
 
 // GetRitualView returns the altar list, for a window that opens after the
@@ -64,7 +77,50 @@ func (s *AppService) ResetRitualSession() RitualView {
 	if s.app != nil {
 		s.app.Event.Emit("ritual-view", view)
 	}
+	s.ritualFocusBack()
 	return view
+}
+
+// ToggleRitualDeferred marks a reward of the altar list as deferred in the
+// game (or takes the mark off): it then leaves the Buy/Defer/Pass plan and
+// the reroll advice.
+func (s *AppService) ToggleRitualDeferred(key string) RitualView {
+	s.ritual.mu.Lock()
+	if s.ritual.session.ToggleDeferred(key) {
+		s.ritual.seq++
+	}
+	view := s.ritualViewLocked()
+	s.ritual.mu.Unlock()
+	if s.app != nil {
+		s.app.Event.Emit("ritual-view", view)
+	}
+	s.ritualFocusBack()
+	return view
+}
+
+// ToggleRitualBought marks a reward of the altar list as bought (or takes
+// the mark off): its cost comes off the Tribute available at once, and it
+// leaves the Buy/Defer/Pass plan and the reroll advice.
+func (s *AppService) ToggleRitualBought(key string) RitualView {
+	s.ritual.mu.Lock()
+	if s.ritual.session.ToggleBought(key) {
+		s.ritual.seq++
+	}
+	view := s.ritualViewLocked()
+	s.ritual.mu.Unlock()
+	if s.app != nil {
+		s.app.Event.Emit("ritual-view", view)
+	}
+	s.ritualFocusBack()
+	return view
+}
+
+// ritualFocusBack returns the keys to the game after a click on the list,
+// should Windows have given them to it.
+func (s *AppService) ritualFocusBack() {
+	if s.ritualWindow != nil {
+		giveFocusBack(s.ritualWindow)
+	}
 }
 
 // HideRitual hides the altar list; the rewards checked stay for the next
@@ -78,19 +134,24 @@ func (s *AppService) HideRitual() {
 func (s *AppService) ritualViewLocked() RitualView {
 	s.overlayMu.RLock()
 	hotkey := s.overlaySettings.RitualHotkey
+	th := ritual.Thresholds{MinValueEx: s.overlaySettings.RitualMinValueEx, MinPerK: s.overlaySettings.RitualMinPerK}
 	s.overlayMu.RUnlock()
 	divine := 0.0
 	if s.eng != nil {
 		divine = overlay.QuoteCurrency(s.eng.Prices(), "Divine Orb").DivineEx
 	}
+	entries := s.ritual.session.Entries(th)
 	return RitualView{
-		Entries:   s.ritual.session.Entries(),
-		Available: s.ritual.session.Available(),
-		DivineEx:  divine,
-		Last:      s.ritual.last,
-		Message:   s.ritual.message,
-		Hotkey:    hotkey,
-		Seq:       s.ritual.seq,
+		Entries:    entries,
+		Advice:     ritual.Advice(entries),
+		MinValueEx: th.MinValueEx,
+		MinPerK:    th.MinPerK,
+		Available:  s.ritual.session.Available(),
+		DivineEx:   divine,
+		Last:       s.ritual.last,
+		Message:    s.ritual.message,
+		Hotkey:     hotkey,
+		Seq:        s.ritual.seq,
 	}
 }
 
@@ -172,7 +233,8 @@ func (s *AppService) readRitualReward() (ritual.Entry, ritual.Tribute, string) {
 	// first; the screen fills in what it lacks.
 	tribute := ritual.ReadTributeText(raw)
 	if readErr == nil {
-		seen := ritual.ReadTribute(lines, float64(x), float64(y))
+		client, _ := overlay.GameClient()
+		seen := ritual.ReadTributeIn(lines, float64(x), float64(y), client)
 		if tribute.Cost == 0 {
 			tribute.Cost = seen.Cost
 		}
@@ -200,13 +262,21 @@ func (s *AppService) readRitualReward() (ritual.Entry, ritual.Tribute, string) {
 	return entry, tribute, ""
 }
 
-// showRitualWindow sizes the altar list to the UI size and lays it over
-// the game by its right edge (see ritual.PanelRect); without the game it
-// opens in the middle of the screen. It takes the focus like the price
-// check, so Escape or a click back in the game hides it.
+// showRitualWindow brings up the altar list without taking the focus from
+// the game. Already on screen, it is left as it is: the page takes the new
+// list from the "ritual-view" event, so it updates in place. The first
+// time (or once the game window changed) it is sized to the UI size and
+// laid over the game by its right edge (see ritual.PanelRect); after that
+// it keeps the place and size the player gave it (dragged by its header,
+// resized by its edges). Without the game it opens in the middle of the
+// screen.
 func (s *AppService) showRitualWindow() {
 	w := s.ritualWindow
 	if w == nil {
+		return
+	}
+	if w.IsVisible() {
+		giveFocusBack(w)
 		return
 	}
 	s.overlayMu.RLock()
@@ -221,16 +291,59 @@ func (s *AppService) showRitualWindow() {
 	}
 	hwnd := uintptr(w.NativeWindow())
 	client, ok := overlay.GameClient()
+	s.ritual.mu.Lock()
+	keep := ok && s.ritual.placed == client
+	s.ritual.placed = client
+	s.ritual.mu.Unlock()
 	r := ritual.PanelRect(client, int(ritualWidth*scale*dpi), int(ritualHeight*scale*dpi))
-	if !ok || r.Empty() {
+	switch {
+	case keep:
+		// Shown as the player left it.
+		if b, ok := overlay.WindowRect(hwnd); ok {
+			r = b
+		}
+	case !ok || r.Empty():
 		w.SetSize(int(ritualWidth*scale), int(ritualHeight*scale))
 		w.Center()
-		w.Show()
-		w.Focus()
+		r, _ = overlay.WindowRect(hwnd)
+	}
+	// Out of its own screen reads: the list must not be read as the
+	// tooltip it may cover.
+	overlay.ExcludeFromCapture(hwnd, true)
+	showOver(w, r)
+	giveFocusBack(w)
+	go s.hideRitualOnEscape()
+}
+
+// hideRitualOnEscape hides the altar list when Escape is pressed in the
+// game (which also closes the Ritual window there). The list never has the
+// focus, so it cannot see the key itself; the key is polled only while the
+// list is on screen, and a press already down when it appears counts only
+// once released.
+func (s *AppService) hideRitualOnEscape() {
+	s.ritual.mu.Lock()
+	if s.ritual.watching {
+		s.ritual.mu.Unlock()
 		return
 	}
-	overlay.MoveTo(hwnd, r)
-	w.Show()
-	overlay.MoveTo(hwnd, r)
-	w.Focus()
+	s.ritual.watching = true
+	s.ritual.mu.Unlock()
+	defer func() {
+		s.ritual.mu.Lock()
+		s.ritual.watching = false
+		s.ritual.mu.Unlock()
+	}()
+	held, start := overlay.EscapeDown(), time.Now()
+	for range time.Tick(50 * time.Millisecond) {
+		w := s.ritualWindow
+		if w == nil || !w.IsVisible() && time.Since(start) > time.Second {
+			return
+		}
+		down := overlay.EscapeDown()
+		if down && !held && overlay.IsGameWindow(overlay.ForegroundWindow()) {
+			w.Hide()
+			return
+		}
+		held = down
+	}
 }

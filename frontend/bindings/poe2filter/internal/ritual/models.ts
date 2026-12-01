@@ -45,17 +45,37 @@ export interface Entry {
     "defer": number;
 
     /**
+     * DeferCost is what deferring it takes: Defer when read, else the
+     * game's 10% of Cost (rounded up); 0 without a cost.
+     */
+    "deferCost": number;
+
+    /**
      * PerK is ValueEx per 1,000 Tribute; 0 without a price or a cost.
      */
     "perK": number;
 
     /**
      * Affordable is set when Cost fits the Tribute the player has; Plan is
-     * what to do with it (PlanBuy, PlanDefer) when the session knows that
-     * Tribute, else "".
+     * what to do with it (PlanBuy, PlanDefer, PlanPass; see Plan), "" when
+     * that cannot be told.
      */
     "affordable": boolean;
     "plan"?: string;
+
+    /**
+     * Deferred is set by the player once the reward was deferred in the
+     * game: it is left out of the plan and the advice (no Buy, Defer or
+     * Pass; it no longer competes for this altar's Tribute).
+     */
+    "deferred": boolean;
+
+    /**
+     * Bought is set by the player once the reward was bought: like
+     * Deferred it leaves the plan and the advice, and its cost came off
+     * the Tribute available.
+     */
+    "bought": boolean;
 
     /**
      * Order is when it was checked, the first being 1.
