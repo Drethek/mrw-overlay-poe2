@@ -431,6 +431,16 @@ export interface Settings {
     "ritual_hotkey": string;
 
     /**
+     * RitualMinValueEx and RitualMinPerK are when the altar list calls a
+     * priced reward worth taking: worth at least this many Exalted Orbs,
+     * and at least RitualMinPerK of them per 1,000 Tribute. Below either it
+     * is marked Pass; with every checked reward a Pass the list suggests a
+     * reroll.
+     */
+    "ritual_min_value_ex": number;
+    "ritual_min_per_k": number;
+
+    /**
      * AnointHotkey opens the market window on its anoint lookup. No key by
      * default: the lookup is always one tab away in the market.
      */

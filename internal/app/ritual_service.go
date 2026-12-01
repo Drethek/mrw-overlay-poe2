@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"image"
 	"log"
 	"sync"
 	"time"
@@ -32,13 +33,23 @@ type RitualView struct {
 	Available int            `json:"available"`
 	DivineEx  float64        `json:"divineEx"`
 	Last      string         `json:"last"`
-	Message   string         `json:"message"`
-	Hotkey    string         `json:"hotkey"`
-	Seq       int            `json:"seq"`
+	// Advice is ritual.AdviceReroll when no checked reward is worth its
+	// Tribute (every one a Pass), else "".
+	Advice string `json:"advice"`
+	// MinValueEx and MinPerK are the thresholds a Pass is judged by.
+	MinValueEx float64 `json:"minValueEx"`
+	MinPerK    float64 `json:"minPerK"`
+	Message    string  `json:"message"`
+	Hotkey     string  `json:"hotkey"`
+	Seq        int     `json:"seq"`
 }
 
 type ritualState struct {
-	mu      sync.Mutex
+	mu sync.Mutex
+	// placed is the game client area the list was last laid over: once
+	// shown, the window keeps where and how big the player left it until
+	// the game's area changes.
+	placed  image.Rectangle
 	session ritual.Session
 	last    string
 	message string
@@ -78,19 +89,24 @@ func (s *AppService) HideRitual() {
 func (s *AppService) ritualViewLocked() RitualView {
 	s.overlayMu.RLock()
 	hotkey := s.overlaySettings.RitualHotkey
+	th := ritual.Thresholds{MinValueEx: s.overlaySettings.RitualMinValueEx, MinPerK: s.overlaySettings.RitualMinPerK}
 	s.overlayMu.RUnlock()
 	divine := 0.0
 	if s.eng != nil {
 		divine = overlay.QuoteCurrency(s.eng.Prices(), "Divine Orb").DivineEx
 	}
+	entries := s.ritual.session.Entries(th)
 	return RitualView{
-		Entries:   s.ritual.session.Entries(),
-		Available: s.ritual.session.Available(),
-		DivineEx:  divine,
-		Last:      s.ritual.last,
-		Message:   s.ritual.message,
-		Hotkey:    hotkey,
-		Seq:       s.ritual.seq,
+		Entries:    entries,
+		Advice:     ritual.Advice(entries),
+		MinValueEx: th.MinValueEx,
+		MinPerK:    th.MinPerK,
+		Available:  s.ritual.session.Available(),
+		DivineEx:   divine,
+		Last:       s.ritual.last,
+		Message:    s.ritual.message,
+		Hotkey:     hotkey,
+		Seq:        s.ritual.seq,
 	}
 }
 
@@ -201,8 +217,10 @@ func (s *AppService) readRitualReward() (ritual.Entry, ritual.Tribute, string) {
 }
 
 // showRitualWindow sizes the altar list to the UI size and lays it over
-// the game by its right edge (see ritual.PanelRect); without the game it
-// opens in the middle of the screen. It takes the focus like the price
+// the game by its right edge (see ritual.PanelRect) the first time; after
+// that it keeps the place and size the player gave it (it can be dragged
+// by its header and resized by its edges) until the game window changes.
+// Without the game it opens in the middle of the screen. It takes the focus like the price
 // check, so Escape or a click back in the game hides it.
 func (s *AppService) showRitualWindow() {
 	w := s.ritualWindow
@@ -221,6 +239,16 @@ func (s *AppService) showRitualWindow() {
 	}
 	hwnd := uintptr(w.NativeWindow())
 	client, ok := overlay.GameClient()
+	s.ritual.mu.Lock()
+	keep := ok && s.ritual.placed == client
+	s.ritual.placed = client
+	s.ritual.mu.Unlock()
+	if keep {
+		// Moved or resized by the player: shown as they left it.
+		w.Show()
+		w.Focus()
+		return
+	}
 	r := ritual.PanelRect(client, int(ritualWidth*scale*dpi), int(ritualHeight*scale*dpi))
 	if !ok || r.Empty() {
 		w.SetSize(int(ritualWidth*scale), int(ritualHeight*scale))

@@ -641,6 +641,18 @@ export interface RitualView {
     "available": number;
     "divineEx": number;
     "last": string;
+
+    /**
+     * Advice is ritual.AdviceReroll when no checked reward is worth its
+     * Tribute (every one a Pass), else "".
+     */
+    "advice": string;
+
+    /**
+     * MinValueEx and MinPerK are the thresholds a Pass is judged by.
+     */
+    "minValueEx": number;
+    "minPerK": number;
     "message": string;
     "hotkey": string;
     "seq": number;

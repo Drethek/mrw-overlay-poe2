@@ -150,100 +150,172 @@ func near(word, want string, allowed int) bool {
 	return editDistance(word, want) <= allowed
 }
 
-// candidate is a line that names a Tribute figure, with its amount.
-type candidate struct {
-	line   overlay.OcrLine
-	kinds  int
-	amount int
+// multiplierRE is the cost as the Ritual tooltip writes it, the amount
+// with an "x" before the Tribute icon: "952x", "1.250x", "165 x".
+var multiplierRE = regexp.MustCompile(`(?:^|[^0-9A-Za-z])([0-9OoIl|SBZ.,']*[0-9][0-9OoIl|SBZ.,']*)\s?[xX×](?:[^A-Za-z]|$)`)
+
+// multiplied is the amount of a line written as a cost ("952x Tribute").
+func multiplied(text string) (int, bool) {
+	for _, m := range multiplierRE.FindAllStringSubmatch(text, -1) {
+		if n, ok := amount(m[1]); ok {
+			return n, true
+		}
+	}
+	return 0, false
+}
+
+// lineAmount is a line's amount, the "x" of a cost taken off ("952x").
+func lineAmount(text string) (int, bool) {
+	if n, ok := multiplied(text); ok {
+		return n, true
+	}
+	return ParseAmount(stripWords(text))
 }
 
 // ReadTribute finds the Tribute figures among the lines read off the game
 // (screen pixels) with the cursor at cursorX, cursorY.
 //
-// The Tribute the player has is the topmost line naming Tribute without a
-// cost (the altar's header). The hovered reward's cost is the line naming a
-// cost nearest the cursor (the tooltip opens beside it); without a "cost"
-// word, the nearest other line naming Tribute, never the header. A line
-// naming Defer is the Defer cost.
-// The amount may stand on the line itself or, after the Tribute icon, as a
-// line of its own on the same row.
+// PoE 2's Ritual tooltip ends with a "Cost:" line and, under it, the
+// amount with an "x" and the Tribute icon: "952x Tribute". The altar's
+// header writes what the player has with no "x": "12.158 Tribute". So the
+// cost is, in that order of trust, the nearest line to the cursor written
+// "<n>x Tribute"; the line right under a "Cost:" line; a "Cost" line with
+// its amount on it. The Tribute the player has is the topmost other line
+// naming Tribute with an amount: it is never taken as a cost, even when no
+// cost was read (a wrong cost would rank the list wrong; none shows as
+// such). A line naming Defer is the Defer cost.
 func ReadTribute(lines []overlay.OcrLine, cursorX, cursorY float64) Tribute {
-	var found []candidate
+	kinds := make([]int, len(lines))
 	for i, line := range lines {
-		kinds := lineWords(line.Text)
-		if kinds == 0 {
+		kinds[i] = lineWords(line.Text)
+	}
+	var t Tribute
+	costAt := -1
+	nearest := func(ok func(i int) (int, bool)) {
+		best := math.Inf(1)
+		for i, line := range lines {
+			if kinds[i]&wordDefer != 0 {
+				continue
+			}
+			n, found := ok(i)
+			if !found {
+				continue
+			}
+			if d := distance(line, cursorX, cursorY); d < best {
+				best, costAt, t.Cost = d, i, n
+			}
+		}
+	}
+	// "952x Tribute": the cost's own shape.
+	nearest(func(i int) (int, bool) {
+		if kinds[i]&wordTribute == 0 {
+			return 0, false
+		}
+		return multiplied(lines[i].Text)
+	})
+	// The line under "Cost:", the Tribute word or its "x" misread.
+	if costAt < 0 {
+		nearest(func(i int) (int, bool) {
+			if !underCost(lines, kinds, i) {
+				return 0, false
+			}
+			if n, ok := multiplied(lines[i].Text); ok {
+				return n, true
+			}
+			if kinds[i]&wordTribute != 0 {
+				return ParseAmount(stripWords(lines[i].Text))
+			}
+			return 0, false
+		})
+	}
+	// "Cost: 952 Tribute" on one line, or its amount boxed apart.
+	if costAt < 0 {
+		nearest(func(i int) (int, bool) {
+			if kinds[i]&wordCost == 0 {
+				return 0, false
+			}
+			if n, ok := ParseAmount(stripWords(lines[i].Text)); ok {
+				return n, true
+			}
+			return amountBeside(lines, i)
+		})
+	}
+	best := math.Inf(1)
+	for i, line := range lines {
+		if kinds[i]&wordDefer == 0 {
 			continue
+		}
+		n, ok := lineAmount(line.Text)
+		if !ok {
+			n, ok = amountBeside(lines, i)
+		}
+		if d := distance(line, cursorX, cursorY); ok && d < best {
+			best, t.Defer = d, n
+		}
+	}
+	top := math.Inf(1)
+	for i, line := range lines {
+		if i == costAt || kinds[i]&wordTribute == 0 || kinds[i]&wordDefer != 0 {
+			continue
+		}
+		if _, ok := multiplied(line.Text); ok || underCost(lines, kinds, i) {
+			continue // a cost, of this reward or another tooltip's
 		}
 		n, ok := ParseAmount(stripWords(line.Text))
 		if !ok {
 			n, ok = amountBeside(lines, i)
 		}
-		if ok {
-			found = append(found, candidate{line, kinds, n})
+		if ok && line.Y < top {
+			top, t.Available = line.Y, n
 		}
-	}
-	var t Tribute
-	// The header: the topmost line naming Tribute but no cost. It is the
-	// Tribute the player has and never a reward's cost, even when no cost
-	// was read (a wrong cost would rank the list wrong; none shows as
-	// such).
-	header := -1
-	for i, c := range found {
-		if c.kinds&wordTribute == 0 || c.kinds&(wordCost|wordDefer) != 0 {
-			continue
-		}
-		if header < 0 || c.line.Y < found[header].line.Y {
-			header = i
-		}
-	}
-	costAt, deferAt := -1, -1
-	for pass := 0; pass < 2 && costAt < 0; pass++ {
-		best := math.Inf(1)
-		for i, c := range found {
-			if c.kinds&wordDefer != 0 || i == header {
-				continue
-			}
-			// First pass: lines naming a cost; then any Tribute line.
-			if pass == 0 && c.kinds&wordCost == 0 {
-				continue
-			}
-			if d := distance(c.line, cursorX, cursorY); d < best {
-				best, costAt = d, i
-			}
-		}
-	}
-	best := math.Inf(1)
-	for i, c := range found {
-		if c.kinds&wordDefer == 0 {
-			continue
-		}
-		if d := distance(c.line, cursorX, cursorY); d < best {
-			best, deferAt = d, i
-		}
-	}
-	if costAt >= 0 {
-		t.Cost = found[costAt].amount
-	}
-	if deferAt >= 0 {
-		t.Defer = found[deferAt].amount
-	}
-	if header >= 0 {
-		t.Available = found[header].amount
 	}
 	return t
 }
 
-// ReadTributeText finds the cost figures in item text copied from the
-// game, for a client that writes them there ("Tribute Cost: 1,250"). It has
-// no geometry, so the Tribute the player has is never taken from it.
-func ReadTributeText(text string) Tribute {
-	var t Tribute
-	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
-		kinds := lineWords(line)
-		if kinds&(wordTribute|wordDefer) == 0 {
+// underCost tells a line standing right under a "Cost" line that carries
+// no amount itself: the tooltip's cost amount.
+func underCost(lines []overlay.OcrLine, kinds []int, i int) bool {
+	l := lines[i]
+	for j, c := range lines {
+		if j == i || kinds[j]&wordCost == 0 {
 			continue
 		}
-		n, ok := ParseAmount(stripWords(line))
+		if _, ok := ParseAmount(stripWords(c.Text)); ok {
+			continue
+		}
+		gap := l.Y - (c.Y + c.H)
+		if gap < -0.3*c.H || gap > 1.5*c.H {
+			continue
+		}
+		// Centred under it, or starting near its left edge.
+		if math.Abs((l.X+l.W/2)-(c.X+c.W/2)) <= max(l.W, c.W) || math.Abs(l.X-c.X) <= 3*c.H {
+			return true
+		}
+	}
+	return false
+}
+
+// ReadTributeText finds the cost figures in item text copied from the
+// game, for a client that writes them there ("Cost:" then "952x Tribute",
+// or "Tribute Cost: 1,250"). It has no geometry, so the Tribute the player
+// has is never taken from it.
+func ReadTributeText(text string) Tribute {
+	var t Tribute
+	afterCost := false
+	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		kinds := lineWords(line)
+		under := afterCost
+		afterCost = false
+		if kinds&wordCost != 0 {
+			if _, ok := ParseAmount(stripWords(line)); !ok {
+				afterCost = true
+				continue
+			}
+		}
+		if kinds&(wordTribute|wordDefer) == 0 && !under {
+			continue
+		}
+		n, ok := lineAmount(line)
 		if !ok {
 			continue
 		}

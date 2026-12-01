@@ -51,8 +51,8 @@ export interface Entry {
 
     /**
      * Affordable is set when Cost fits the Tribute the player has; Plan is
-     * what to do with it (PlanBuy, PlanDefer) when the session knows that
-     * Tribute, else "".
+     * what to do with it (PlanBuy, PlanDefer, PlanPass; see Plan), "" when
+     * that cannot be told.
      */
     "affordable": boolean;
     "plan"?: string;

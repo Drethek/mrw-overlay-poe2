@@ -229,7 +229,8 @@ func Run(opt Options) {
 	// shows stays in memory for the next check at the same altar.
 	ritualWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name: "ritual", Title: "MrW Overlay · Ritual", Width: ritualWidth, Height: ritualHeight,
-		Frameless: true, AlwaysOnTop: true, Hidden: true, DisableResize: true,
+		MinWidth: 300, MinHeight: 220,
+		Frameless: true, AlwaysOnTop: true, Hidden: true,
 		HideOnEscape: true, HideOnFocusLost: !opt.Show,
 		BackgroundColour: svc.uiThemeBackground(),
 		Windows:          application.WindowsWindow{HiddenOnTaskbar: true},

@@ -94,15 +94,68 @@ func TestReadTributeAmountBesideWord(t *testing.T) {
 	}
 }
 
-// Without a "cost" word, the Tribute line nearest the cursor is the cost
-// and the topmost other one is what the player has.
+// Without a cost line nothing is taken for the cost: the header's Tribute
+// is what the player has, never a price.
 func TestReadTributeWithoutCostWord(t *testing.T) {
 	lines := []overlay.OcrLine{
 		{Text: "Tribute 6,000", X: 600, Y: 100, W: 200, H: 22},
-		{Text: "Tribute 900", X: 700, Y: 520, W: 150, H: 22},
 	}
 	got := ReadTribute(lines, 690, 480)
-	if got.Cost != 900 || got.Available != 6000 {
+	if got != (Tribute{Available: 6000}) {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+// PoE 2's real layouts at 2560x1440 (from in-game screenshots): the
+// tooltip ends with "Cost:" and "<n>x [icon] Tribute" under it; the header
+// writes "12.158 Tribute" with a dot for thousands, and a tooltip may open
+// over it, its "Cost:" on the header's row.
+func TestReadTributeRealLayouts(t *testing.T) {
+	header := overlay.OcrLine{Text: "12.158 TRIBUTE", X: 762, Y: 290, W: 220, H: 28}
+	cases := []struct {
+		name   string
+		lines  []overlay.OcrLine
+		cx, cy float64
+		want   Tribute
+	}{
+		{"unique, tooltip in the middle", []overlay.OcrLine{
+			header,
+			{Text: "FEATHERED FORTRESS", X: 1150, Y: 12, W: 280, H: 30},
+			{Text: "+20 to Strength", X: 1190, Y: 312, W: 190, H: 24},
+			{Text: "+29% to Cold Resistance", X: 1150, Y: 400, W: 270, H: 24},
+			{Text: "COST:", X: 1250, Y: 512, W: 60, H: 24},
+			{Text: "952X @ TRIBUTE", X: 1195, Y: 547, W: 170, H: 24},
+		}, 700, 700, Tribute{Cost: 952, Available: 12158}},
+		{"omen, tooltip over the header", []overlay.OcrLine{
+			{Text: "OMEN OF BARTERING", X: 450, Y: 52, W: 280, H: 30},
+			{Text: "Stack Size: 1/10", X: 500, Y: 104, W: 170, H: 24},
+			{Text: "COST:", X: 555, Y: 286, W: 60, H: 24},
+			header,
+			{Text: "165x TRIBUTE", X: 495, Y: 320, W: 180, H: 24},
+		}, 590, 420, Tribute{Cost: 165, Available: 12158}},
+		{"dot thousands in the cost", []overlay.OcrLine{
+			header,
+			{Text: "ALKEM EIRA", X: 400, Y: 350, W: 200, H: 30},
+			{Text: "+57 to maximum Mana", X: 350, Y: 666, W: 260, H: 24},
+			{Text: "COST:", X: 450, Y: 778, W: 60, H: 24},
+			{Text: "1.377X TRIBUTE", X: 380, Y: 812, W: 200, H: 24},
+		}, 480, 880, Tribute{Cost: 1377, Available: 12158}},
+		{"icon read as a letter, x lost", []overlay.OcrLine{
+			header,
+			{Text: "Cost:", X: 450, Y: 778, W: 60, H: 24},
+			{Text: "1.377 ® Tribute", X: 380, Y: 812, W: 200, H: 24},
+		}, 480, 880, Tribute{Cost: 1377, Available: 12158}},
+	}
+	for _, c := range cases {
+		if got := ReadTribute(c.lines, c.cx, c.cy); got != c.want {
+			t.Errorf("%s: got %+v, want %+v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestReadTributeTextCostLine(t *testing.T) {
+	got := ReadTributeText("Rarity: Unique\nFeathered Fortress\nCrescent Targe\n--------\n+58 to all Attributes\n--------\nCost:\n952x Tribute\n")
+	if got.Cost != 952 {
 		t.Fatalf("got %+v", got)
 	}
 }

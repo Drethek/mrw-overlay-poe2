@@ -13,7 +13,25 @@ import (
 const (
 	PlanBuy   = "buy"
 	PlanDefer = "defer"
+	// PlanPass is a reward not worth its Tribute (see Thresholds).
+	PlanPass = "pass"
 )
+
+// AdviceReroll is the session's advice when no checked reward is worth its
+// Tribute: reroll the altar's offers.
+const AdviceReroll = "reroll"
+
+// Thresholds say when a priced reward is worth taking: worth at least
+// MinValueEx Exalted Orbs and, with its cost read, at least MinPerK
+// Exalted Orbs per 1,000 Tribute. Below either it is to pass.
+type Thresholds struct {
+	MinValueEx float64 `json:"minValueEx"`
+	MinPerK    float64 `json:"minPerK"`
+}
+
+// DefaultThresholds are overlay.DefaultSettings' (2 ex, 10 ex per 1,000
+// Tribute), for tests and callers without settings.
+var DefaultThresholds = Thresholds{MinValueEx: 2, MinPerK: 10}
 
 // Entry is one reward checked at the altar.
 type Entry struct {
@@ -41,8 +59,8 @@ type Entry struct {
 	// PerK is ValueEx per 1,000 Tribute; 0 without a price or a cost.
 	PerK float64 `json:"perK"`
 	// Affordable is set when Cost fits the Tribute the player has; Plan is
-	// what to do with it (PlanBuy, PlanDefer) when the session knows that
-	// Tribute, else "".
+	// what to do with it (PlanBuy, PlanDefer, PlanPass; see Plan), "" when
+	// that cannot be told.
 	Affordable bool   `json:"affordable"`
 	Plan       string `json:"plan,omitempty"`
 	// Order is when it was checked, the first being 1.
@@ -123,11 +141,30 @@ func (s *Session) Clear() {
 
 // Entries are the checked rewards, best value per Tribute first, each with
 // its plan.
-func (s *Session) Entries() []Entry {
+func (s *Session) Entries(th Thresholds) []Entry {
 	out := slices.Clone(s.entries)
 	Sort(out)
-	Plan(out, s.available)
+	Plan(out, s.available, th)
 	return out
+}
+
+// Advice is AdviceReroll when rewards were checked and none is worth
+// taking: none to buy or defer, at least one to pass. A reward to check by
+// hand (unpriced) or with its cost unread leaves it undecided ("").
+func Advice(entries []Entry) string {
+	pass := false
+	for _, e := range entries {
+		switch e.Plan {
+		case PlanBuy, PlanDefer:
+			return ""
+		case PlanPass:
+			pass = true
+		}
+	}
+	if pass {
+		return AdviceReroll
+	}
+	return ""
 }
 
 // rank sorts a reward into its group: priced with a cost (ranked by value
@@ -160,24 +197,34 @@ func Sort(entries []Entry) {
 	})
 }
 
-// Plan marks what to buy now with the Tribute available, the entries
-// sorted (see Sort): going down the list, each priced reward that still
-// fits what is left is bought; the others are candidates to defer. A reward
-// with no price or no cost gets no plan, only Affordable. With available
-// unknown (0) nothing is planned.
-func Plan(entries []Entry, available int) {
+// Plan marks what to do with each reward, the entries sorted (see Sort):
+//   - a priced reward below the thresholds is to pass;
+//   - going down the list, each other priced reward with its cost read
+//     that still fits the Tribute left is to buy, the others to defer;
+//     with the Tribute unknown (0) each is to buy;
+//   - a reward with no price or no cost read gets no plan, only
+//     Affordable.
+func Plan(entries []Entry, available int, th Thresholds) {
 	left := available
 	for i := range entries {
 		e := &entries[i]
 		e.Plan = ""
 		e.Affordable = available > 0 && e.Cost > 0 && e.Cost <= available
-		if available <= 0 || e.Cost <= 0 || !e.Priced {
+		if !e.Priced {
 			continue
 		}
-		if e.Cost <= left {
+		if e.ValueEx < th.MinValueEx || e.Cost > 0 && e.PerK < th.MinPerK {
+			e.Plan = PlanPass
+			continue
+		}
+		switch {
+		case e.Cost <= 0:
+		case available <= 0:
+			e.Plan = PlanBuy
+		case e.Cost <= left:
 			e.Plan = PlanBuy
 			left -= e.Cost
-		} else {
+		default:
 			e.Plan = PlanDefer
 		}
 	}
