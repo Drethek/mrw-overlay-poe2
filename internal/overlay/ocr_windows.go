@@ -589,3 +589,26 @@ func cropPixels(pixels []byte, width, x0, y0, x1, y1 int) []byte {
 	}
 	return out
 }
+
+// ReadClientText captures the game's client area once and returns the text
+// lines Windows recognizes on it, in pixels of that area, with the area's
+// place on the screen. The trial warnings read the whole screen this way:
+// their modifiers can sit anywhere (the Sekhemas map, a Trial of Chaos
+// choice), and the screen is read only when the player asks.
+func ReadClientText() ([]OcrLine, image.Rectangle, error) {
+	hwnd := gameWindow()
+	if hwnd == 0 {
+		return nil, image.Rectangle{}, errors.New("game window not found")
+	}
+	area, ok := clientRect(hwnd)
+	if !ok || area.width() <= 0 || area.height() <= 0 {
+		return nil, image.Rectangle{}, errors.New("game window has no area")
+	}
+	client := image.Rect(int(area.Left), int(area.Top), int(area.Right), int(area.Bottom))
+	pixels, err := captureScreen(area)
+	if err != nil {
+		return nil, client, err
+	}
+	lines, err := recognizeLines(pixels, int(area.width()), int(area.height()))
+	return lines, client, err
+}

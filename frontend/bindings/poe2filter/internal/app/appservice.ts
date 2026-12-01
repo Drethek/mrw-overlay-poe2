@@ -502,6 +502,14 @@ export function GetTradeCatalog(): $CancellablePromise<overlay$0.Catalog> {
 }
 
 /**
+ * GetTrialView returns the marks on screen, for a window that opens after
+ * the read; once they are hidden it returns none.
+ */
+export function GetTrialView(): $CancellablePromise<$models.TrialView> {
+    return $Call.ByID(957569272);
+}
+
+/**
  * GetTradeHistory returns the kept sales of the current league and their
  * totals.
  */
@@ -1102,6 +1110,14 @@ export function TradeCurrencies(): $CancellablePromise<overlay$0.CurrencyEntry[]
  */
 export function TravelToHideout(token: string): $CancellablePromise<void> {
     return $Call.ByID(1913675916, token);
+}
+
+/**
+ * TrialModifiers lists the trial modifiers the warnings know, for the
+ * settings page.
+ */
+export function TrialModifiers(): $CancellablePromise<overlay$0.TrialModifier[] | null> {
+    return $Call.ByID(3343312723);
 }
 
 /**

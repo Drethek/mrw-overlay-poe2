@@ -30,6 +30,9 @@ func PasteChatLine() {}
 func ReadRunePanel([]string) ([]RuneRow, image.Rectangle, error) {
 	return nil, image.Rectangle{}, errors.New("screen text reading is only supported on Windows")
 }
+func ReadClientText() ([]OcrLine, image.Rectangle, error) {
+	return nil, image.Rectangle{}, errors.New("screen text reading is only supported on Windows")
+}
 func ClickOrEscape() bool { return false }
 
 // SetOCRLanguage has no recognizer to set off Windows.

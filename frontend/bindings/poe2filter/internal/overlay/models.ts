@@ -412,6 +412,15 @@ export interface Settings {
     "speedrun_corner"?: string;
     "speedrun_x"?: number;
     "speedrun_y"?: number;
+
+    /**
+     * TrialHotkey reads the screen once for Trial of the Sekhemas and Trial
+     * of Chaos modifiers and marks each by its warning tier. TrialTiers are
+     * the tiers the player changed, by modifier id (TrialModifier.ID); the
+     * others keep their default.
+     */
+    "trial_hotkey": string;
+    "trial_tiers"?: { [_ in string]?: string } | null;
 }
 
 /**
@@ -479,6 +488,46 @@ export interface TradeFilter {
      * Input is set for free-text filters (the seller account name).
      */
     "input"?: FilterInput | null;
+}
+
+/**
+ * TrialMatch is a modifier found on the screen: its box is the text read
+ * for it, in the pixels the lines came in. Numeral is the rank read after a
+ * Trial of Chaos name ("III"), "" when none was. Text is what was read.
+ */
+export interface TrialMatch {
+    "id": string;
+    "name": string;
+    "trial": string;
+    "kind": string;
+    "effect": string;
+    "tier": string;
+    "numeral": string;
+    "text": string;
+    "x": number;
+    "y": number;
+    "w": number;
+    "h": number;
+}
+
+/**
+ * TrialModifier is one modifier as the game names it. Trial is "sekhemas"
+ * or "chaos"; Kind is "affliction" or "boon" in the Sekhemas, "debuff",
+ * "monster", "hazard" or "wager" in the Trial of Chaos. Rank is "minor" or
+ * "major" for the Sekhemas, the numerals a Trial of Chaos family comes in
+ * ("I-V"), or "". Effect is a short summary for the label, not the game's
+ * exact wording. Default is the tier a player who changed nothing gets.
+ * Aliases are other spellings to match (an older name, a shortened one).
+ */
+export interface TrialModifier {
+    "id": string;
+    "trial": string;
+    "kind": string;
+    "name": string;
+    "rank": string;
+    "effect": string;
+    "default": string;
+    "aliases"?: string[] | null;
 }
 
 export interface optionList {

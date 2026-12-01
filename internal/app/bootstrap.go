@@ -242,6 +242,22 @@ func Run(opt Options) {
 		e.Cancel()
 	})
 
+	// The trial warnings: like the Expedition labels, a see-through window
+	// over the game that lets clicks through and never takes focus.
+	trialWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name: "trial", Title: "MrW Overlay · Trial", Width: 800, Height: 600,
+		Frameless: true, AlwaysOnTop: true, Hidden: true, DisableResize: true,
+		BackgroundType:    application.BackgroundTypeTransparent,
+		BackgroundColour:  application.NewRGBA(0, 0, 0, 0),
+		IgnoreMouseEvents: true,
+		Windows:           application.WindowsWindow{HiddenOnTaskbar: true, ExStyle: expeditionExStyle},
+		URL:               "/?view=trial",
+	})
+	trialWindow.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		trialWindow.Hide()
+		e.Cancel()
+	})
+
 	// The earnings overlay: like the Expedition labels, a see-through window
 	// over the game that lets clicks through and never takes focus.
 	earningsWindow := app.Window.NewWithOptions(application.WebviewWindowOptions{
@@ -428,6 +444,7 @@ func Run(opt Options) {
 	svc.overlayWindow, svc.marketWindow, svc.settingsWindow = overlayWindow, marketWindow, settingsWindow
 	svc.craftWindow = craftWindow
 	svc.expeditionWindow = expeditionWindow
+	svc.trialWindow = trialWindow
 	svc.trackerWindow, svc.earningsWindow = trackerWindow, earningsWindow
 	svc.expeditionStripWindow = expeditionStripWindow
 	svc.invScanWindow, svc.lootBoxWindow = invScanWindow, lootBoxWindow
@@ -446,6 +463,9 @@ func Run(opt Options) {
 		}
 		if s.ExpeditionHotkey != "" {
 			list = append(list, [2]any{s.ExpeditionHotkey, svc.captureExpedition})
+		}
+		if s.TrialHotkey != "" {
+			list = append(list, [2]any{s.TrialHotkey, svc.captureTrial})
 		}
 		if s.TrackerHotkey != "" {
 			list = append(list, [2]any{s.TrackerHotkey, svc.toggleTracker})

@@ -23,5 +23,7 @@ export type {
     StatGroup,
     Tier,
     TierTable,
-    TradeFilter
+    TradeFilter,
+    TrialMatch,
+    TrialModifier
 } from "./models.js";
