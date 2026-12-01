@@ -412,6 +412,12 @@ export interface Settings {
     "speedrun_corner"?: string;
     "speedrun_x"?: number;
     "speedrun_y"?: number;
+
+    /**
+     * AnointHotkey opens the market window on its anoint lookup. No key by
+     * default: the lookup is always one tab away in the market.
+     */
+    "anoint_hotkey": string;
 }
 
 /**

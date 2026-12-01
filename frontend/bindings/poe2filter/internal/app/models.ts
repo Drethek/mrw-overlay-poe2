@@ -3,6 +3,9 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as anoint$0 from "../anoint/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as campaign$0 from "../campaign/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -34,6 +37,23 @@ import * as trade$0 from "../trade/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as tradehistory$0 from "../tradehistory/models.js";
+
+/**
+ * AnointResults is one page of the anoint lookup: the matching notables
+ * priced from the filter's price snapshot.
+ */
+export interface AnointResults {
+    "results": anoint$0.Priced[] | null;
+
+    /**
+     * Total is how many notables matched; Results stops at the limit.
+     */
+    "total": number;
+    "divineEx": number;
+    "league": string;
+    "pricedAt": string;
+    "treeVersion": string;
+}
 
 export interface BrowserLinkStatus {
     "state": string;

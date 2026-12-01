@@ -456,6 +456,9 @@ func Run(opt Options) {
 		if s.ExpeditionResetHotkey != "" {
 			list = append(list, [2]any{s.ExpeditionResetHotkey, func() { svc.ResetExpeditionMap() }})
 		}
+		if s.AnointHotkey != "" {
+			list = append(list, [2]any{s.AnointHotkey, svc.toggleAnointLookup})
+		}
 		if s.SpeedrunBox && s.SpeedrunHotkey != "" {
 			list = append(list, [2]any{s.SpeedrunHotkey, func() { go svc.ToggleSpeedrunExpanded() }})
 		}

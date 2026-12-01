@@ -13,6 +13,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as anoint$0 from "../anoint/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as appupdate$0 from "../appupdate/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -60,6 +63,17 @@ export function AddExotic(entry: filter$0.ExoticEntry): $CancellablePromise<$mod
  */
 export function AddSound(): $CancellablePromise<string> {
     return $Call.ByID(2101217483);
+}
+
+/**
+ * AnointOfItem prices the anoint of a copied amulet (Alt+E's text), or
+ * returns nil when the item has none. The trade catalog's "Allocates #"
+ * option identifies the notable whatever language the game runs in; the
+ * English "Allocates <Notable>" line is the fallback when the catalog is not
+ * loaded.
+ */
+export function AnointOfItem(raw: string): $CancellablePromise<anoint$0.Priced | null> {
+    return $Call.ByID(1376528470, raw);
 }
 
 /**
@@ -914,6 +928,15 @@ export function SaveProfileAs(name: string): $CancellablePromise<engine$0.Profil
 
 export function SaveUITheme(theme: uitheme$0.Theme): $CancellablePromise<uitheme$0.State> {
     return $Call.ByID(1693342699, theme);
+}
+
+/**
+ * SearchAnoints finds notables by name or effect ("movement speed", "es",
+ * "crit") and prices their three emotions. sort is "" (relevance), "cost"
+ * (cheapest first) or "-cost" (dearest first).
+ */
+export function SearchAnoints(query: string, sort: string): $CancellablePromise<$models.AnointResults> {
+    return $Call.ByID(2159675857, query, sort);
 }
 
 /**

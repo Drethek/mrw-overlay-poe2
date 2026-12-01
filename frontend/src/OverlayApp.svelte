@@ -8,6 +8,8 @@
   import FilterVerdict from './lib/FilterVerdict.svelte'
   import HidePanel from './lib/HidePanel.svelte'
   import ExoticAdd from './lib/ExoticAdd.svelte'
+  import AnointCard from './lib/AnointCard.svelte'
+  import type { Priced } from '../bindings/poe2filter/internal/anoint/models'
   import type { ExoticCandidate, FilterExplanation } from '../bindings/poe2filter/internal/app/models'
   import QuotaBadge from './lib/QuotaBadge.svelte'
   import OverlayItemCard from './lib/OverlayItemCard.svelte'
@@ -33,6 +35,10 @@
   let exoticCandidates = $state<ExoticCandidate[]>([])
   // "hide" when the item came with the hide shortcut (Alt+H).
   let mode = $state('')
+  // The anoint of an amulet ("Allocates <Notable>") with its cost now, and
+  // the Divine rate it was priced with.
+  let anoint = $state<Priced | null>(null)
+  let anointDivineEx = $state(0)
 
   // The item's worth for the filter's "hidden but valuable" warning: the
   // price list's figure for one item, else the median of the cheapest
@@ -161,6 +167,7 @@
     item = snap.item
     loadQuote(snap.item)
     loadExplain(snap.item)
+    loadAnoint(snap.item)
     choices = choicesFor(snap.item, false)
     toggles = { ...allOn }
     propertyFilters = propertyFiltersFor(snap.item)
@@ -190,6 +197,19 @@
     if (!needsUniqueSelection(snap.item) && mode !== 'hide') queueEvaluate(40)
   }
 
+
+  function loadAnoint(value: Item) {
+    anoint = null
+    if (value.stackSize > 0 || value.rarity === 'currency' || isGem(value)) return
+    const raw = value.raw
+    AppService.AnointOfItem(raw).then((a) => {
+      if (item?.raw !== raw || !a) return
+      anoint = a
+      // Go priced it with this rate; without a total there is nothing to
+      // show in Divine anyway.
+      anointDivineEx = a.totalEx > 0 && a.totalDiv > 0 ? a.totalEx / a.totalDiv : 0
+    }).catch(() => {})
+  }
 
   function loadExplain(value: Item) {
     explain = null
@@ -428,6 +448,7 @@
           onpropertychange={updatePropertyFilter}
         />
         {/if}
+        {#if anoint && !exchangeId}<AnointCard {anoint} divineEx={anointDivineEx} />{/if}
         {#if explain && !exchangeId}<FilterVerdict {explain} {worthEx} />{/if}
         {#if exoticCandidates.length && !exchangeId}<ExoticAdd candidates={exoticCandidates} />{/if}
       {#if !exchangeId}

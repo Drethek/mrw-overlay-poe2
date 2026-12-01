@@ -72,6 +72,22 @@ func TestChatCommandShortcuts(t *testing.T) {
 	}
 }
 
+func TestAnointHotkey(t *testing.T) {
+	s := DefaultSettings()
+	if s.AnointHotkey != "" {
+		t.Fatalf("anoint lookup should have no key by default: %q", s.AnointHotkey)
+	}
+	s.AnointHotkey = "  Alt+N "
+	s.Normalize()
+	if s.AnointHotkey != "Alt+N" || s.DistinctHotkeys() != nil {
+		t.Fatalf("anoint key %q: %v", s.AnointHotkey, s.DistinctHotkeys())
+	}
+	s.AnointHotkey = "alt+m" // the market's key
+	if s.DistinctHotkeys() == nil {
+		t.Fatal("anoint key on the market's key was accepted")
+	}
+}
+
 func TestExpeditionHotkeyDefault(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "overlay.json")
