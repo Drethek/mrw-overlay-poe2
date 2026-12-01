@@ -41,14 +41,19 @@ func TestParseAmountNoisy(t *testing.T) {
 
 func TestLineWordsTolerant(t *testing.T) {
 	cases := map[string]int{
-		"Tribute Cost: 1,250": wordTribute | wordCost,
-		"TR1BUTE 845":         wordTribute,
-		"Tribut: 845":         wordTribute,
-		"C0ST 400":            wordCost,
-		"Defer: 120":          wordDefer,
-		"Deffer 120":          wordDefer,
-		"Divine Orb":          0,
-		"1,250":               0,
+		"Tribute Cost: 1,250":      wordTribute | wordCost,
+		"TR1BUTE 845":              wordTribute,
+		"Tribut: 845":              wordTribute,
+		"C0ST 400":                 wordCost,
+		"Defer: 120":               wordDefer,
+		"DEFERS 120":               wordDefer,
+		"Divine Orb":               0,
+		"+58 to all Attributes":    0,
+		"+12 to Attribute":         0,
+		"20% increased Cast Speed": 0,
+		"Most of your damage":      0,
+		"Lost 2 charges":           0,
+		"1,250":                    0,
 	}
 	for in, want := range cases {
 		if got := lineWords(in); got != want {
@@ -117,5 +122,22 @@ func TestReadTributeText(t *testing.T) {
 	}
 	if got := ReadTributeText("Item Class: Rings\nRarity: Rare\nGale Loop\nRuby Ring\n"); got != (Tribute{}) {
 		t.Fatalf("plain item: got %+v", got)
+	}
+}
+
+// A unique's tooltip: its modifiers name Attributes and Cast Speed beside
+// numbers, and must not be read as the cost; the header alone is never the
+// cost either.
+func TestReadTributeIgnoresModifiersAndHeader(t *testing.T) {
+	lines := []overlay.OcrLine{
+		{Text: "Tribute: 12,158", X: 1120, Y: 240, W: 320, H: 30},
+		{Text: "FROSTBREATH", X: 1500, Y: 600, W: 300, H: 32},
+		{Text: "+58 to all Attributes", X: 1500, Y: 700, W: 300, H: 26},
+		{Text: "20% increased Cast Speed", X: 1500, Y: 730, W: 320, H: 26},
+		{Text: "+1 to Level of all Minion Skills", X: 1500, Y: 760, W: 360, H: 26},
+	}
+	got := ReadTribute(lines, 1450, 620)
+	if got != (Tribute{Available: 12158}) {
+		t.Fatalf("got %+v, want only the header's Tribute", got)
 	}
 }

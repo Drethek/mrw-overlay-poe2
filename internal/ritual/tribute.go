@@ -118,8 +118,12 @@ const (
 // the recognizer confuses with digits written as letters.
 var fold = strings.NewReplacer("0", "O", "1", "I", "|", "I", "5", "S", "8", "B")
 
-// lineWords tells which of the Tribute words a line holds, each forgiven a
-// misread letter or two ("TRIBUT", "TR1BUTE", "C0ST", "DEFFER").
+// lineWords tells which of the Tribute words a line holds. The recognizer's
+// digit-for-letter misreads are folded back ("TR1BUTE", "C0ST"), and only
+// TRIBUTE, long enough to stay apart from other words, is forgiven one more
+// misread letter ("TRIBUT"). Item modifiers must not pass for these words:
+// "Attributes" is two letters from "Tributes", "Cast" and "Most" one from
+// "Cost", and a unique's tooltip is full of them.
 func lineWords(text string) int {
 	kinds := 0
 	for _, field := range strings.FieldsFunc(strings.ToUpper(text), func(r rune) bool {
@@ -127,11 +131,12 @@ func lineWords(text string) int {
 	}) {
 		w := fold.Replace(field)
 		switch {
-		case near(w, "TRIBUTE", 2) || near(w, "TRIBUTES", 2):
+		case strings.Contains(w, "ATTRIB"):
+		case near(w, "TRIBUTE", 1) || near(w, "TRIBUTES", 1):
 			kinds |= wordTribute
-		case near(w, "DEFER", 1) || near(w, "DEFERRING", 2) || near(w, "DEFERS", 1):
+		case w == "DEFER" || w == "DEFERS" || w == "DEFERRED" || near(w, "DEFERRING", 1):
 			kinds |= wordDefer
-		case near(w, "COST", 1) || near(w, "COSTS", 1):
+		case w == "COST" || w == "COSTS":
 			kinds |= wordCost
 		}
 	}
@@ -155,10 +160,11 @@ type candidate struct {
 // ReadTribute finds the Tribute figures among the lines read off the game
 // (screen pixels) with the cursor at cursorX, cursorY.
 //
-// The hovered reward's cost is the line naming a cost nearest the cursor
-// (the tooltip opens beside it); without a "cost" word, the nearest line
-// naming Tribute. A line naming Defer is the Defer cost. The Tribute the
-// player has is the highest other line naming Tribute (the altar's header).
+// The Tribute the player has is the topmost line naming Tribute without a
+// cost (the altar's header). The hovered reward's cost is the line naming a
+// cost nearest the cursor (the tooltip opens beside it); without a "cost"
+// word, the nearest other line naming Tribute, never the header. A line
+// naming Defer is the Defer cost.
 // The amount may stand on the line itself or, after the Tribute icon, as a
 // line of its own on the same row.
 func ReadTribute(lines []overlay.OcrLine, cursorX, cursorY float64) Tribute {
@@ -177,11 +183,24 @@ func ReadTribute(lines []overlay.OcrLine, cursorX, cursorY float64) Tribute {
 		}
 	}
 	var t Tribute
+	// The header: the topmost line naming Tribute but no cost. It is the
+	// Tribute the player has and never a reward's cost, even when no cost
+	// was read (a wrong cost would rank the list wrong; none shows as
+	// such).
+	header := -1
+	for i, c := range found {
+		if c.kinds&wordTribute == 0 || c.kinds&(wordCost|wordDefer) != 0 {
+			continue
+		}
+		if header < 0 || c.line.Y < found[header].line.Y {
+			header = i
+		}
+	}
 	costAt, deferAt := -1, -1
 	for pass := 0; pass < 2 && costAt < 0; pass++ {
 		best := math.Inf(1)
 		for i, c := range found {
-			if c.kinds&wordDefer != 0 {
+			if c.kinds&wordDefer != 0 || i == header {
 				continue
 			}
 			// First pass: lines naming a cost; then any Tribute line.
@@ -208,14 +227,8 @@ func ReadTribute(lines []overlay.OcrLine, cursorX, cursorY float64) Tribute {
 	if deferAt >= 0 {
 		t.Defer = found[deferAt].amount
 	}
-	top := math.Inf(1)
-	for i, c := range found {
-		if i == costAt || i == deferAt || c.kinds&wordTribute == 0 || c.kinds&(wordCost|wordDefer) != 0 {
-			continue
-		}
-		if c.line.Y < top {
-			top, t.Available = c.line.Y, c.amount
-		}
+	if header >= 0 {
+		t.Available = found[header].amount
 	}
 	return t
 }
