@@ -67,6 +67,10 @@ type Entry struct {
 	// game: it is left out of the plan and the advice (no Buy, Defer or
 	// Pass; it no longer competes for this altar's Tribute).
 	Deferred bool `json:"deferred"`
+	// Bought is set by the player once the reward was bought: like
+	// Deferred it leaves the plan and the advice, and its cost came off
+	// the Tribute available.
+	Bought bool `json:"bought"`
 	// Order is when it was checked, the first being 1.
 	Order int `json:"order"`
 }
@@ -116,7 +120,7 @@ func (s *Session) Add(e Entry, now time.Time) Entry {
 		if e.Defer == 0 {
 			e.Defer = s.entries[i].Defer
 		}
-		e.Deferred = s.entries[i].Deferred
+		e.Deferred, e.Bought = s.entries[i].Deferred, s.entries[i].Bought
 		s.entries[i] = e
 	} else {
 		s.entries = append(s.entries, e)
@@ -132,8 +136,40 @@ func (s *Session) ToggleDeferred(key string) bool {
 	if i < 0 {
 		return false
 	}
-	s.entries[i].Deferred = !s.entries[i].Deferred
+	e := &s.entries[i]
+	if e.Bought {
+		s.unbuy(e)
+	}
+	e.Deferred = !e.Deferred
 	return true
+}
+
+// ToggleBought marks the reward of key as bought, taking its cost off the
+// Tribute available at once (the next reading of the screen confirms it),
+// or takes the mark off and gives the cost back; false when no such reward
+// was checked.
+func (s *Session) ToggleBought(key string) bool {
+	i := slices.IndexFunc(s.entries, func(e Entry) bool { return e.Key == key })
+	if i < 0 {
+		return false
+	}
+	e := &s.entries[i]
+	if e.Bought {
+		s.unbuy(e)
+		return true
+	}
+	e.Bought, e.Deferred = true, false
+	if e.Cost > 0 && s.available > 0 {
+		s.available = max(s.available-e.Cost, 0)
+	}
+	return true
+}
+
+func (s *Session) unbuy(e *Entry) {
+	e.Bought = false
+	if e.Cost > 0 && s.available > 0 {
+		s.available += e.Cost
+	}
 }
 
 // SetAvailable records the Tribute the player has (0 leaves it as it was:
@@ -180,7 +216,7 @@ func (s *Session) Entries(th Thresholds) []Entry {
 
 // Advice is AdviceReroll when rewards were checked and none is worth
 // taking: none to buy or defer, at least one to pass. Rewards marked
-// deferred have no plan, so they do not count. A reward to check by
+// deferred or bought have no plan, so they do not count. A reward to check by
 // hand (unpriced) or with its cost unread leaves it undecided ("").
 func Advice(entries []Entry) string {
 	pass := false
@@ -203,7 +239,7 @@ func Advice(entries []Entry) string {
 // deferred.
 func rank(e Entry) int {
 	switch {
-	case e.Deferred:
+	case e.Deferred || e.Bought:
 		return 3
 	case e.Priced && e.Cost > 0:
 		return 0
@@ -237,14 +273,14 @@ func Sort(entries []Entry) {
 //     that still fits the Tribute left is to buy, the others to defer;
 //     with the Tribute unknown (0) each is to buy;
 //   - a reward with no price or no cost read gets no plan, only
-//     Affordable; so does one the player marked deferred.
+//     Affordable; so does one the player marked deferred or bought.
 func Plan(entries []Entry, available int, th Thresholds) {
 	left := available
 	for i := range entries {
 		e := &entries[i]
 		e.Plan = ""
 		e.Affordable = available > 0 && e.Cost > 0 && e.Cost <= available
-		if !e.Priced || e.Deferred {
+		if !e.Priced || e.Deferred || e.Bought {
 			continue
 		}
 		if e.ValueEx < th.MinValueEx || e.Cost > 0 && e.PerK < th.MinPerK {

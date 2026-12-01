@@ -65,6 +65,13 @@ export interface Entry {
     "deferred": boolean;
 
     /**
+     * Bought is set by the player once the reward was bought: like
+     * Deferred it leaves the plan and the advice, and its cost came off
+     * the Tribute available.
+     */
+    "bought": boolean;
+
+    /**
      * Order is when it was checked, the first being 1.
      */
     "order": number;

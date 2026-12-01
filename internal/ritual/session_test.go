@@ -297,3 +297,44 @@ func TestSetAvailableIgnoresCutDigits(t *testing.T) {
 		t.Fatalf("got %d", s.Available())
 	}
 }
+
+// Buying the Omen and the Howl at 12,158 Tribute: their costs come off at
+// once, they leave the plan, and with only Pass left the list says reroll.
+func TestBoughtTakesCostOff(t *testing.T) {
+	var s Session
+	now := time.Now()
+	s.SetAvailable(12158)
+	omen := s.Add(Entry{Name: "Omen of Bartering", ValueEx: 105, Priced: true, Cost: 165}, now)
+	howl := s.Add(Entry{Name: "Alpha's Howl", ValueEx: 470, Priced: true, Cost: 6882}, now)
+	s.Add(Entry{Name: "Skysliver", ValueEx: 14, Priced: true, Cost: 3920}, now)
+	th := Thresholds{MinValueEx: 2, MinPerK: 10}
+	s.ToggleBought(omen.Key)
+	s.ToggleBought(howl.Key)
+	if s.Available() != 12158-165-6882 {
+		t.Fatalf("available %d", s.Available())
+	}
+	entries := s.Entries(th)
+	if entries[len(entries)-1].Bought == false || entries[0].Name != "Skysliver" {
+		t.Fatalf("bought rewards go last: %+v", entries)
+	}
+	if Advice(entries) != AdviceReroll {
+		t.Fatalf("only Pass left: %q", Advice(entries))
+	}
+	// Undone: the cost comes back.
+	s.ToggleBought(howl.Key)
+	if s.Available() != 12158-165 {
+		t.Fatalf("after undo: %d", s.Available())
+	}
+	// Deferring a bought reward undoes the purchase.
+	s.ToggleDeferred(omen.Key)
+	if s.Available() != 12158 {
+		t.Fatalf("after defer: %d", s.Available())
+	}
+	// The next reading after the purchase (11,993) is not taken for a
+	// misread.
+	s.ToggleBought(omen.Key)
+	s.SetAvailable(11993)
+	if s.Available() != 11993 {
+		t.Fatalf("reading after buy: %d", s.Available())
+	}
+}

@@ -46,6 +46,10 @@
     accept(await AppService.ToggleRitualDeferred(e.key))
   }
 
+  async function toggleBought(e: Entry) {
+    accept(await AppService.ToggleRitualBought(e.key))
+  }
+
   async function reset() {
     accept(await AppService.ResetRitualSession())
   }
@@ -74,10 +78,12 @@
     {:else}
       <ol>
         {#each entries as e (e.key)}
-          <li class:last={e.key === view?.last} class:buy={e.plan === 'buy'} class:defer={e.plan === 'defer'} class:pass={e.plan === 'pass'} class:deferred={e.deferred}>
+          <li class:last={e.key === view?.last} class:buy={e.plan === 'buy'} class:defer={e.plan === 'defer'} class:pass={e.plan === 'pass'} class:deferred={e.deferred || e.bought}>
             <div class="row">
               <span class="name rarity-{e.rarity}" title={e.base ? `${title(e)} · ${e.base}` : title(e)}>{title(e)}</span>
-              {#if e.deferred}
+              {#if e.bought}
+                <span class="tag done">{t('ritual.boughtTag')}</span>
+              {:else if e.deferred}
                 <span class="tag done">{t('ritual.deferredTag')}</span>
               {:else if e.plan === 'buy'}
                 <span class="tag buy">{t('ritual.buy')}</span>
@@ -88,8 +94,11 @@
               {:else if !e.priced}
                 <span class="tag check">{t('ritual.check')}</span>
               {/if}
+              <button class="mark" class:on={e.bought} title={t(e.bought ? 'ritual.unbuyHint' : 'ritual.boughtHint')} onclick={() => toggleBought(e)}>
+                {e.bought ? t('ritual.undo') : t('ritual.markBought')}
+              </button>
               <button class="mark" class:on={e.deferred} title={t(e.deferred ? 'ritual.undeferHint' : 'ritual.deferredHint')} onclick={() => toggleDeferred(e)}>
-                {e.deferred ? t('ritual.undefer') : t('ritual.markDeferred')}
+                {e.deferred ? t('ritual.undo') : t('ritual.markDeferred')}
               </button>
             </div>
             <div class="row figures">

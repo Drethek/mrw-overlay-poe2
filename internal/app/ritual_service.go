@@ -94,6 +94,22 @@ func (s *AppService) ToggleRitualDeferred(key string) RitualView {
 	return view
 }
 
+// ToggleRitualBought marks a reward of the altar list as bought (or takes
+// the mark off): its cost comes off the Tribute available at once, and it
+// leaves the Buy/Defer/Pass plan and the reroll advice.
+func (s *AppService) ToggleRitualBought(key string) RitualView {
+	s.ritual.mu.Lock()
+	if s.ritual.session.ToggleBought(key) {
+		s.ritual.seq++
+	}
+	view := s.ritualViewLocked()
+	s.ritual.mu.Unlock()
+	if s.app != nil {
+		s.app.Event.Emit("ritual-view", view)
+	}
+	return view
+}
+
 // HideRitual hides the altar list; the rewards checked stay for the next
 // check at the same altar.
 func (s *AppService) HideRitual() {
