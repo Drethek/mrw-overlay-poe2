@@ -78,6 +78,22 @@ func (s *AppService) ResetRitualSession() RitualView {
 	return view
 }
 
+// ToggleRitualDeferred marks a reward of the altar list as deferred in the
+// game (or takes the mark off): it then leaves the Buy/Defer/Pass plan and
+// the reroll advice.
+func (s *AppService) ToggleRitualDeferred(key string) RitualView {
+	s.ritual.mu.Lock()
+	if s.ritual.session.ToggleDeferred(key) {
+		s.ritual.seq++
+	}
+	view := s.ritualViewLocked()
+	s.ritual.mu.Unlock()
+	if s.app != nil {
+		s.app.Event.Emit("ritual-view", view)
+	}
+	return view
+}
+
 // HideRitual hides the altar list; the rewards checked stay for the next
 // check at the same altar.
 func (s *AppService) HideRitual() {

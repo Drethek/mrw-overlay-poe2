@@ -42,6 +42,10 @@
     return e.count > 1 ? `${e.count}× ${name}` : name
   }
 
+  async function toggleDeferred(e: Entry) {
+    accept(await AppService.ToggleRitualDeferred(e.key))
+  }
+
   async function reset() {
     accept(await AppService.ResetRitualSession())
   }
@@ -70,10 +74,12 @@
     {:else}
       <ol>
         {#each entries as e (e.key)}
-          <li class:last={e.key === view?.last} class:buy={e.plan === 'buy'} class:defer={e.plan === 'defer'} class:pass={e.plan === 'pass'}>
+          <li class:last={e.key === view?.last} class:buy={e.plan === 'buy'} class:defer={e.plan === 'defer'} class:pass={e.plan === 'pass'} class:deferred={e.deferred}>
             <div class="row">
               <span class="name rarity-{e.rarity}" title={e.base ? `${title(e)} · ${e.base}` : title(e)}>{title(e)}</span>
-              {#if e.plan === 'buy'}
+              {#if e.deferred}
+                <span class="tag done">{t('ritual.deferredTag')}</span>
+              {:else if e.plan === 'buy'}
                 <span class="tag buy">{t('ritual.buy')}</span>
               {:else if e.plan === 'defer'}
                 <span class="tag defer">{t('ritual.deferTag')}</span>
@@ -82,6 +88,9 @@
               {:else if !e.priced}
                 <span class="tag check">{t('ritual.check')}</span>
               {/if}
+              <button class="mark" class:on={e.deferred} title={t(e.deferred ? 'ritual.undeferHint' : 'ritual.deferredHint')} onclick={() => toggleDeferred(e)}>
+                {e.deferred ? t('ritual.undefer') : t('ritual.markDeferred')}
+              </button>
             </div>
             <div class="row figures">
               {#if e.priced}
@@ -136,6 +145,11 @@
   .tag.defer { color:var(--ui-warn,#c9a13b); }
   .tag.pass { color:var(--ui-bad,#d54a45); }
   .tag.check { color:var(--muted); }
+  .tag.done { color:var(--muted); }
+  li.deferred { opacity:.45; border-left-color:var(--ui-line,#34342e); }
+  .mark { padding:0 6px; border:1px solid var(--ui-line-strong,#4b473b); border-radius:2px; background:transparent; color:var(--ui-text-2,#a6a89e); font-size:10px; white-space:nowrap; }
+  .mark:hover { color:var(--gold-bright); }
+  .mark.on { color:var(--gold-bright); border-color:var(--gold,#a88d55); }
   li.pass { border-left-color:var(--ui-bad,#d54a45); opacity:.7; }
   .advice { margin:0; padding:6px 10px; border-bottom:1px solid var(--ui-line,#34342e); background:var(--ui-sunk,#111311); color:var(--gold-bright); font-family:var(--serif); font-size:13px; text-align:center; }
   .figures { margin-top:3px; font-size:12px; color:var(--ui-text-2,#a6a89e); flex-wrap:wrap; column-gap:12px; }

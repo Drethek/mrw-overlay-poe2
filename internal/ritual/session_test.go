@@ -238,3 +238,45 @@ func TestPanelRectResolutions(t *testing.T) {
 		t.Fatal("no game: no place")
 	}
 }
+
+// The user's altar: Omen and Alpha's Howl deferred in the game, 158
+// Tribute left, the rest cheap. With the two marked, nothing left is worth
+// it: reroll.
+func TestDeferredLeftOutOfPlan(t *testing.T) {
+	var s Session
+	now := time.Now()
+	s.SetAvailable(158)
+	omen := s.Add(Entry{Name: "Omen of Bartering", ValueEx: 105, Priced: true, Cost: 165}, now)
+	howl := s.Add(Entry{Name: "Alpha's Howl", ValueEx: 300, Priced: true, Cost: 4000}, now)
+	s.Add(Entry{Name: "Feathered Fortress", ValueEx: 2.8, Priced: true, Cost: 952}, now)
+	th := Thresholds{MinValueEx: 100, MinPerK: 10}
+	if Advice(s.Entries(th)) != "" {
+		t.Fatal("Omen and Howl still to defer: no reroll yet")
+	}
+	if !s.ToggleDeferred(omen.Key) || !s.ToggleDeferred(howl.Key) {
+		t.Fatal("toggle")
+	}
+	entries := s.Entries(th)
+	for _, e := range entries {
+		if e.Deferred && e.Plan != "" {
+			t.Fatalf("a deferred reward gets no plan: %+v", e)
+		}
+	}
+	if got := Advice(entries); got != AdviceReroll {
+		t.Fatalf("only Pass left: got %q", got)
+	}
+	// Checked again, it stays deferred; toggled again, it counts again.
+	s.Add(Entry{Name: "Omen of Bartering", ValueEx: 110, Priced: true, Cost: 165}, now)
+	for _, e := range s.Entries(th) {
+		if e.Key == omen.Key && !e.Deferred {
+			t.Fatal("re-check dropped the mark")
+		}
+	}
+	s.ToggleDeferred(omen.Key)
+	if Advice(s.Entries(th)) != "" {
+		t.Fatal("Omen back in play: no reroll")
+	}
+	if s.ToggleDeferred("nope") {
+		t.Fatal("unknown key")
+	}
+}

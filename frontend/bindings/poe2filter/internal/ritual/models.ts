@@ -58,6 +58,13 @@ export interface Entry {
     "plan"?: string;
 
     /**
+     * Deferred is set by the player once the reward was deferred in the
+     * game: it is left out of the plan and the advice (no Buy, Defer or
+     * Pass; it no longer competes for this altar's Tribute).
+     */
+    "deferred": boolean;
+
+    /**
      * Order is when it was checked, the first being 1.
      */
     "order": number;
