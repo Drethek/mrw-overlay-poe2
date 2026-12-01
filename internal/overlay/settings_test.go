@@ -194,3 +194,28 @@ func TestTrialSettingsDefaults(t *testing.T) {
 		t.Fatalf("emptied tiers: %v", s.TrialTiers)
 	}
 }
+
+func TestRitualHotkeyDefault(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "overlay.json")
+	// A file from before the shortcut existed gets Alt+R…
+	if err := os.WriteFile(path, []byte(`{"enabled":true,"hotkey":"Alt+E"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := LoadSettings(path); s.RitualHotkey != "Alt+R" {
+		t.Fatalf("got %q", s.RitualHotkey)
+	}
+	// …unless Alt+R already does something else.
+	if err := os.WriteFile(path, []byte(`{"enabled":true,"tracker_hotkey":"Alt+R"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := LoadSettings(path); s.RitualHotkey != "" || s.DistinctHotkeys() != nil {
+		t.Fatalf("got %q, %v", s.RitualHotkey, s.DistinctHotkeys())
+	}
+	// A cleared shortcut stays cleared.
+	if err := os.WriteFile(path, []byte(`{"enabled":true,"ritual_hotkey":""}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := LoadSettings(path); s.RitualHotkey != "" {
+		t.Fatalf("got %q", s.RitualHotkey)
+	}
+}

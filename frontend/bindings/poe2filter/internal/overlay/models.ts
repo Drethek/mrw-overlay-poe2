@@ -421,6 +421,14 @@ export interface Settings {
      */
     "trial_hotkey": string;
     "trial_tiers"?: { [_ in string]?: string } | null;
+
+    /**
+     * RitualHotkey checks the Ritual reward under the cursor: its worth,
+     * its Tribute cost and its worth per 1,000 Tribute, added to the list
+     * of rewards checked at the current altar. The screen is read only
+     * when it is pressed.
+     */
+    "ritual_hotkey": string;
 }
 
 /**

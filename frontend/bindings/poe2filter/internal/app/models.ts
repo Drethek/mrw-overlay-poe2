@@ -30,6 +30,9 @@ import * as prices$0 from "../prices/models.js";
 import * as publicprofile$0 from "../publicprofile/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as ritual$0 from "../ritual/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as speedrun$0 from "../speedrun/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -603,6 +606,24 @@ export interface PublishInfo {
      * Followed is true for a followed profile, which cannot be published.
      */
     "followed": boolean;
+}
+
+/**
+ * RitualView is what the altar list shows: the rewards checked at the
+ * current altar, best value per 1,000 Tribute first, the Tribute the player
+ * has (0 when never read), the Divine rate for the amounts and the key of
+ * the reward just checked. Message is "noItem" when no reward was read
+ * under the cursor and "error" when the screen could not be read; the list
+ * stays as it was then. Seq changes with every check.
+ */
+export interface RitualView {
+    "entries": ritual$0.Entry[] | null;
+    "available": number;
+    "divineEx": number;
+    "last": string;
+    "message": string;
+    "hotkey": string;
+    "seq": number;
 }
 
 /**
