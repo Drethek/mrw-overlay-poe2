@@ -235,3 +235,25 @@ func TestRitualHotkeyDefault(t *testing.T) {
 		t.Fatalf("got %q", s.RitualHotkey)
 	}
 }
+
+func TestRitualThresholdDefaults(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "overlay.json")
+	for _, raw := range []string{
+		`{"enabled":true}`, // written before the thresholds existed
+		`{"enabled":true,"ritual_min_value_ex":0,"ritual_min_per_k":0}`, // saved by a build without the defaults
+	} {
+		if err := os.WriteFile(path, []byte(raw), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if s := LoadSettings(path); s.RitualMinValueEx != DefaultRitualMinValueEx || s.RitualMinPerK != DefaultRitualMinPerK {
+			t.Fatalf("%s: got %v, %v", raw, s.RitualMinValueEx, s.RitualMinPerK)
+		}
+	}
+	// A player's own figures stay, one of them 0 included.
+	if err := os.WriteFile(path, []byte(`{"enabled":true,"ritual_min_value_ex":0,"ritual_min_per_k":25}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if s := LoadSettings(path); s.RitualMinValueEx != 0 || s.RitualMinPerK != 25 {
+		t.Fatalf("got %v, %v", s.RitualMinValueEx, s.RitualMinPerK)
+	}
+}

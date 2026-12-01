@@ -202,7 +202,7 @@ const DefaultExpeditionCorner = "top-left"
 // DefaultSettings leaves the overlay off: it registers a global shortcut and
 // sends keys to the game, so players opt in from Settings.
 func DefaultSettings() Settings {
-	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", SpeedrunHotkey: "Alt+T", TrialHotkey: "Alt+W", RitualHotkey: "Alt+R"}
+	return Settings{Enabled: false, Hotkey: "Alt+E", MarketHotkey: "Alt+M", CraftHotkey: "Alt+F", HideHotkey: "Alt+H", ExpeditionHotkey: "Alt+Q", Commands: DefaultChatCommands(), PanelHotkey: "F9", AutoScale: true, UIScale: 100, LiveSound: DefaultLiveSound, LiveNotify: true, EarningsCorner: DefaultEarningsCorner, TrackerHotkey: "Alt+K", ExpeditionUndoHotkey: "Alt+Shift+Q", InventoryScan: ScanOff, InventoryScanHotkey: "Alt+I", SpeedrunHotkey: "Alt+T", TrialHotkey: "Alt+W", RitualHotkey: "Alt+R", RitualMinValueEx: DefaultRitualMinValueEx, RitualMinPerK: DefaultRitualMinPerK}
 }
 
 // The altar list's default thresholds: a reward under 2 ex is vendor
@@ -366,6 +366,11 @@ func (s *Settings) Normalize() {
 	}
 	s.RitualMinValueEx = max(s.RitualMinValueEx, 0)
 	s.RitualMinPerK = max(s.RitualMinPerK, 0)
+	if s.RitualMinValueEx == 0 && s.RitualMinPerK == 0 {
+		// Both off would mark nothing Pass; it is what a first build
+		// without the defaults saved, so it gets them back.
+		s.RitualMinValueEx, s.RitualMinPerK = DefaultRitualMinValueEx, DefaultRitualMinPerK
+	}
 	if s.Commands == nil {
 		s.Commands = DefaultChatCommands()
 		if k := strings.TrimSpace(s.HideoutHotkey); k != "" {
