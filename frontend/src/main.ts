@@ -8,6 +8,7 @@ import OverlayApp from './OverlayApp.svelte'
 import MarketApp from './MarketApp.svelte'
 import CraftApp from './CraftApp.svelte'
 import ExpeditionApp from './ExpeditionApp.svelte'
+import TrialApp from './TrialApp.svelte'
 import TrackerApp from './TrackerApp.svelte'
 import EarningsApp from './EarningsApp.svelte'
 import ExpeditionStripApp from './ExpeditionStripApp.svelte'
@@ -27,6 +28,7 @@ if (view === 'overlay') mount(OverlayApp, { target })
 else if (view === 'craft') mount(CraftApp, { target })
 else if (view === 'market') mount(MarketApp, { target })
 else if (view === 'expedition') mount(ExpeditionApp, { target })
+else if (view === 'trial') mount(TrialApp, { target })
 else if (view === 'tracker') mount(TrackerApp, { target })
 else if (view === 'earnings') mount(EarningsApp, { target })
 else if (view === 'expstrip') mount(ExpeditionStripApp, { target })

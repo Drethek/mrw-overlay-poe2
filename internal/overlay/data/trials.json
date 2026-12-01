@@ -1,0 +1,913 @@
+{
+ "_schema": "See internal/overlay/trials.go (TrialModifier) and docs/trial-warnings.md.",
+ "version": 1,
+ "patch": "0.5.5",
+ "updated": "2026-12-01",
+ "verified_in_game": false,
+ "sources": {
+  "sekhemas": "https://game8.co/games/Path-of-Exile-2/archives/487602",
+  "chaos": "https://allthings.how/path-of-exile-2-0-5-5-every-trial-of-chaos-modifier-and-wager-mod/"
+ },
+ "modifiers": [
+  {
+   "id": "sekhemas.black_smoke",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Black Smoke",
+   "rank": "minor",
+   "effect": "One fewer room ahead is visible on the Trial Map",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.blunt_sword",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Blunt Sword",
+   "rank": "minor",
+   "effect": "You and your Minions deal 40% less Damage",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.chains_of_binding",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Chains of Binding",
+   "rank": "minor",
+   "effect": "Monsters inflict Binding Chains on Hit",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.dark_pit",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Dark Pit",
+   "rank": "minor",
+   "effect": "Traps deal 100% increased Damage",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.death_toll",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Death Toll",
+   "rank": "major",
+   "effect": "Take Physical Damage after completing 8 Rooms",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.deceptive_mirror",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Deceptive Mirror",
+   "rank": "minor",
+   "effect": "You are not always taken to the room you select",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.dishonoured_tattoo",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Dishonoured Tattoo",
+   "rank": "minor",
+   "effect": "100% increased Damage taken while on Low Life",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.fiendish_wings",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Fiendish Wings",
+   "rank": "minor",
+   "effect": "Monsters cannot be slowed below base Action Speed; 25% increased Attack, Cast and Movement Speed",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.forgotten_traditions",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Forgotten Traditions",
+   "rank": "minor",
+   "effect": "50% reduced Effect of your Non-Unique Relics",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.gate_toll",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Gate Toll",
+   "rank": "minor",
+   "effect": "Lose 30 Sacred Water on room completion",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.golden_smoke",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Golden Smoke",
+   "rank": "minor",
+   "effect": "Rewards are unknown on the Trial Map",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.haemorrhage",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Haemorrhage",
+   "rank": "minor",
+   "effect": "You cannot restore Honour (until the next Boss is killed)",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.honed_claws",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Honed Claws",
+   "rank": "minor",
+   "effect": "Monsters deal 30% more Damage",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.hungry_fangs",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Hungry Fangs",
+   "rank": "minor",
+   "effect": "Monsters remove 5% of your Life, Mana and Energy Shield on Hit",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.iron_manacles",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Iron Manacles",
+   "rank": "minor",
+   "effect": "You have no Evasion",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.leaking_waterskin",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Leaking Waterskin",
+   "rank": "minor",
+   "effect": "Lose 20 Sacred Water when you take Damage from an enemy Hit",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.low_rivers",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Low Rivers",
+   "rank": "minor",
+   "effect": "50% less Sacred Water found",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.purple_smoke",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Purple Smoke",
+   "rank": "minor",
+   "effect": "Afflictions are unknown on the Trial Map",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.rapid_quicksand",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Rapid Quicksand",
+   "rank": "minor",
+   "effect": "Traps are faster",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.red_smoke",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Red Smoke",
+   "rank": "minor",
+   "effect": "Room types are unknown on the Trial Map",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.season_of_famine",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Season of Famine",
+   "rank": "minor",
+   "effect": "The Merchant offers 50% fewer choices",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.sharpened_arrowhead",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Sharpened Arrowhead",
+   "rank": "minor",
+   "effect": "You have no Armour",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.shattered_shield",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Shattered Shield",
+   "rank": "minor",
+   "effect": "You have no Energy Shield",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.spiked_exit",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Spiked Exit",
+   "rank": "minor",
+   "effect": "Take Physical Damage on room completion",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.spiked_shell",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Spiked Shell",
+   "rank": "minor",
+   "effect": "Monsters have 50% increased maximum Life",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.suspected_sympathiser",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Suspected Sympathiser",
+   "rank": "minor",
+   "effect": "50% reduced Honour restored",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.tattered_blindfold",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Tattered Blindfold",
+   "rank": "minor",
+   "effect": "90% reduced Light Radius; Minimap is hidden",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.trade_tariff",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Trade Tariff",
+   "rank": "minor",
+   "effect": "50% increased Merchant prices",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.traditions_demand",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Tradition's Demand",
+   "rank": "minor",
+   "effect": "The Merchant only offers one choice",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.untouchable",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Untouchable",
+   "rank": "minor",
+   "effect": "You are Cursed with Enfeeble",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.weakened_flesh",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Weakened Flesh",
+   "rank": "minor",
+   "effect": "25% less maximum Honour",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.winter_drought",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Winter Drought",
+   "rank": "minor",
+   "effect": "Lose all Sacred Water on floor completion",
+   "default": "caution"
+  },
+  {
+   "id": "sekhemas.worn_sandals",
+   "trial": "sekhemas",
+   "kind": "affliction",
+   "name": "Worn Sandals",
+   "rank": "minor",
+   "effect": "25% reduced Movement Speed",
+   "default": "danger"
+  },
+  {
+   "id": "sekhemas.adrenaline_vial",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Adrenaline Vial",
+   "rank": "minor",
+   "effect": "Restore Honour on entering a Boss Room",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.assassins_blade",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Assassin's Blade",
+   "rank": "minor",
+   "effect": "The next 10 non-Boss monsters you Hit are killed instantly",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.balbalas_gift",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Balbala's Gift",
+   "rank": "minor",
+   "effect": "Your next Merchant purchase has no cost",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.black_pearl",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Black Pearl",
+   "rank": "minor",
+   "effect": "Traps deal 50% reduced Damage",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.diverted_river",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Diverted River",
+   "rank": "minor",
+   "effect": "Sacred Water found on this floor is doubled",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.earned_honour",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Earned Honour",
+   "rank": "major",
+   "effect": "Restore 40 Honour on room completion",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.enchanted_urn",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Enchanted Urn",
+   "rank": "minor",
+   "effect": "30% increased Effect of your Non-Unique Relics",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.flooding_rivers",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Flooding Rivers",
+   "rank": "minor",
+   "effect": "50% more Sacred Water found",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.fountain_of_youth",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Fountain of Youth",
+   "rank": "minor",
+   "effect": "Restore Honour when you venerate a Maraketh Shrine",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.fright_mask",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Fright Mask",
+   "rank": "minor",
+   "effect": "Monsters deal 20% less Damage",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.garukhans_favour",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Garukhan's Favour",
+   "rank": "major",
+   "effect": "Ignore the first Damage taken from an enemy Hit in each room",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.glowing_orb",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Glowing Orb",
+   "rank": "minor",
+   "effect": "Below 30% Life once: restore all Life, Energy Shield and 50% of Honour",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.hare_foot",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Hare Foot",
+   "rank": "minor",
+   "effect": "40% increased Movement Speed",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.honoured_challenger",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Honoured Challenger",
+   "rank": "minor",
+   "effect": "50% increased Honour restored",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.lustrous_lacquer",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Lustrous Lacquer",
+   "rank": "minor",
+   "effect": "50% more Defences",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.lustrous_pearl",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Lustrous Pearl",
+   "rank": "minor",
+   "effect": "Traps are slower",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.mirror_of_fortune",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Mirror of Fortune",
+   "rank": "minor",
+   "effect": "The next Key you pick up is duplicated",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.moments_peace",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Moment's Peace",
+   "rank": "minor",
+   "effect": "You cannot be damaged until you complete the next room",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.orbala_statuette",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Orbala Statuette",
+   "rank": "minor",
+   "effect": "25% more maximum Honour",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.ornate_dagger",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Ornate Dagger",
+   "rank": "minor",
+   "effect": "You and your Minions deal 50% more Damage",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.sanguine_vial",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Sanguine Vial",
+   "rank": "minor",
+   "effect": "Monsters have 30% less maximum Life",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.scrying_crystal",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Scrying Crystal",
+   "rank": "minor",
+   "effect": "One additional room visible ahead on the Trial Map",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.silver_chalice",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Silver Chalice",
+   "rank": "minor",
+   "effect": "The next Minor Boon you gain becomes a random Major Boon",
+   "default": "helpful"
+  },
+  {
+   "id": "sekhemas.silver_tongue",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Silver Tongue",
+   "rank": "minor",
+   "effect": "50% reduced Merchant prices",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.upward_path",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Upward Path",
+   "rank": "minor",
+   "effect": "Sacred Water found increases by 10% on room completion",
+   "default": "ignore"
+  },
+  {
+   "id": "sekhemas.viscous_ichor",
+   "trial": "sekhemas",
+   "kind": "boon",
+   "name": "Viscous Ichor",
+   "rank": "minor",
+   "effect": "Monsters have 15% reduced Action Speed",
+   "default": "ignore"
+  },
+  {
+   "id": "chaos.reduced_recovery",
+   "trial": "chaos",
+   "kind": "debuff",
+   "name": "Reduced Recovery",
+   "rank": "I-V",
+   "effect": "20/35/50/65/80% less Life, Mana and Energy Shield recovery",
+   "default": "danger"
+  },
+  {
+   "id": "chaos.lessened_reach",
+   "trial": "chaos",
+   "kind": "debuff",
+   "name": "Lessened Reach",
+   "rank": "I-V",
+   "effect": "20% to 80% less Area of Effect and Projectile Speed",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.time_paradox",
+   "trial": "chaos",
+   "kind": "debuff",
+   "name": "Time Paradox",
+   "rank": "I-III",
+   "effect": "Your buffs expire faster and debuffs on you slower",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.damaged_defences",
+   "trial": "chaos",
+   "kind": "debuff",
+   "name": "Damaged Defences",
+   "rank": "I-V",
+   "effect": "20% to 80% less Armour, Evasion and Energy Shield",
+   "default": "danger"
+  },
+  {
+   "id": "chaos.reduced_resistances",
+   "trial": "chaos",
+   "kind": "debuff",
+   "name": "Reduced Resistances",
+   "rank": "I-V",
+   "effect": "-15% to -55% Elemental Resistances; III-V also lower maximum Resistances",
+   "default": "danger"
+  },
+  {
+   "id": "chaos.drought",
+   "trial": "chaos",
+   "kind": "debuff",
+   "name": "Drought",
+   "rank": "I-V",
+   "effect": "20% to 100% reduced Flask and Charm charges from kills (none at V)",
+   "default": "danger"
+  },
+  {
+   "id": "chaos.escalating_damage_taken",
+   "trial": "chaos",
+   "kind": "debuff",
+   "name": "Escalating Damage Taken",
+   "rank": "I-III",
+   "effect": "Damage taken keeps rising during the encounter, up to 50%",
+   "default": "danger"
+  },
+  {
+   "id": "chaos.occasional_impotence",
+   "trial": "chaos",
+   "kind": "debuff",
+   "name": "Occasional Impotence",
+   "rank": "",
+   "effect": "You deal no damage for 2 seconds every 8 seconds",
+   "default": "danger"
+  },
+  {
+   "id": "chaos.monster_speed",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Monster Speed",
+   "rank": "I-III",
+   "effect": "Monsters have 10/15/20% increased speed",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.prismatic_monsters",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Prismatic Monsters",
+   "rank": "I-V",
+   "effect": "Monsters gain 10% to 30% of damage as extra Elemental damage",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.chaotic_monsters",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Chaotic Monsters",
+   "rank": "I-V",
+   "effect": "Monsters gain 5% to 29% of damage as extra Chaos damage",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.deadly_monsters",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Deadly Monsters",
+   "rank": "I-V",
+   "effect": "Monsters have 100% to 500% increased Critical Hit chance",
+   "default": "danger"
+  },
+  {
+   "id": "chaos.toxic_monsters",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Toxic Monsters",
+   "rank": "I-V",
+   "effect": "Monsters have 10% to 50% chance to Bleed or Poison",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.resistant_monsters",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Resistant Monsters",
+   "rank": "I-V",
+   "effect": "Monsters have +10% to +50% Resistances",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.unstoppable_monsters",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Unstoppable Monsters",
+   "rank": "I-III",
+   "effect": "Monsters are harder to Slow and to Stun",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.shielding_monsters",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Shielding Monsters",
+   "rank": "I-V",
+   "effect": "Monsters gain 10% to 50% of maximum Life as extra Energy Shield",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.volatile_fiends",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Volatile Fiends",
+   "rank": "I-V",
+   "effect": "10% to 40% chance for monsters to release volatiles on death",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.enraged_bosses",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Enraged Bosses",
+   "rank": "I-III",
+   "effect": "Bosses gain Toughness and Damage",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.lethal_rare_monsters",
+   "trial": "chaos",
+   "kind": "monster",
+   "name": "Lethal Rare Monsters",
+   "rank": "I-III",
+   "effect": "More Rare monsters; III adds a modifier to them",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.temple_traps",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Temple Traps",
+   "rank": "I-II",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.random_projectiles",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Random Projectiles",
+   "rank": "",
+   "effect": "Your Projectiles fly in random directions",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.stormcaller_runes",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Stormcaller Runes",
+   "rank": "I-III",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.impending_doom",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Impending Doom",
+   "rank": "I-II",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.blood_globules",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Blood Globules",
+   "rank": "I-II",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.vaal_omnitect",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Vaal Omnitect",
+   "rank": "I-III",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.pyramid_beams",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Pyramid Beams",
+   "rank": "I-II",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.petrification_statues",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Petrification Statues",
+   "rank": "I-III",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.stalking_shade",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Stalking Shade",
+   "rank": "I-III",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.burning_turrets",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Burning Turrets",
+   "rank": "I-III",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.shocking_turrets",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Shocking Turrets",
+   "rank": "I-III",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.heart_tethers",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Heart Tethers",
+   "rank": "I-III",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.blood_mist",
+   "trial": "chaos",
+   "kind": "hazard",
+   "name": "Blood Mist",
+   "rank": "",
+   "effect": "Arena hazard; check the in-game text for its exact effect",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.wager_of_the_present",
+   "trial": "chaos",
+   "kind": "wager",
+   "name": "Wager of the Present",
+   "rank": "",
+   "effect": "Opt-in wager: better rewards for a downside; check the in-game text",
+   "default": "ignore"
+  },
+  {
+   "id": "chaos.wager_of_the_future",
+   "trial": "chaos",
+   "kind": "wager",
+   "name": "Wager of the Future",
+   "rank": "",
+   "effect": "Opt-in wager: better rewards for a downside; check the in-game text",
+   "default": "ignore"
+  },
+  {
+   "id": "chaos.wager_of_rarity",
+   "trial": "chaos",
+   "kind": "wager",
+   "name": "Wager of Rarity",
+   "rank": "",
+   "effect": "Opt-in wager: better rewards for a downside; check the in-game text",
+   "default": "ignore"
+  },
+  {
+   "id": "chaos.wager_of_rerolling",
+   "trial": "chaos",
+   "kind": "wager",
+   "name": "Wager of Rerolling",
+   "rank": "",
+   "effect": "Opt-in wager (Currency and Soul Core variants); check the in-game text",
+   "default": "ignore"
+  },
+  {
+   "id": "chaos.wager_of_ruin",
+   "trial": "chaos",
+   "kind": "wager",
+   "name": "Wager of Ruin",
+   "rank": "",
+   "effect": "Opt-in wager: better rewards for a downside; check the in-game text",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.wager_of_mystery",
+   "trial": "chaos",
+   "kind": "wager",
+   "name": "Wager of Mystery",
+   "rank": "",
+   "effect": "Opt-in wager: better rewards for a downside; check the in-game text",
+   "default": "ignore"
+  },
+  {
+   "id": "chaos.wager_of_upgrades",
+   "trial": "chaos",
+   "kind": "wager",
+   "name": "Wager of Upgrades",
+   "rank": "",
+   "effect": "Opt-in wager: better rewards for a downside; check the in-game text",
+   "default": "ignore"
+  },
+  {
+   "id": "chaos.wager_of_danger",
+   "trial": "chaos",
+   "kind": "wager",
+   "name": "Wager of Danger",
+   "rank": "",
+   "effect": "Opt-in wager: better rewards for a downside; check the in-game text",
+   "default": "caution"
+  },
+  {
+   "id": "chaos.wager_of_chaos",
+   "trial": "chaos",
+   "kind": "wager",
+   "name": "Wager of Chaos",
+   "rank": "",
+   "effect": "Opt-in wager (two variants); check the in-game text",
+   "default": "ignore"
+  }
+ ]
+}

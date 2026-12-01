@@ -18,6 +18,9 @@ import * as filtereval$0 from "../filtereval/models.js";
 import * as lootlog$0 from "../lootlog/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as overlay$0 from "../overlay/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as platform$0 from "../platform/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -747,4 +750,16 @@ export interface TradeSale {
      * ValueEx is 0 when the currency has no rate.
      */
     "valueEx": number;
+}
+
+/**
+ * TrialView is what the warning window shows: the modifiers found, in
+ * physical pixels of the game's client area. Message is "notFound" when
+ * none was read, "error" when the screen could not be read. Seq changes
+ * with every read.
+ */
+export interface TrialView {
+    "matches": overlay$0.TrialMatch[] | null;
+    "message": string;
+    "seq": number;
 }

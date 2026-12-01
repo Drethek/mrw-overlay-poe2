@@ -90,6 +90,9 @@ Open the Runeshape Combinations panel and press Alt+Q. Every reward gets a price
 
 > **Note:** the app cannot see what drops and never chooses for you. It only follows the choices you click after an Alt+Q read.
 
+### Trial danger warnings, Alt+W
+In the Trial of the Sekhemas or the Trial of Chaos, press Alt+W. Every known Affliction, Boon or Trial of Chaos modifier on screen gets a border and a short label: red for build-breakers, yellow for caution, green for strong Boons. Settings → Price check lets you set each modifier to Danger, Caution, Helpful or Ignore. Like Alt+Q, one press is one read. See [docs/trial-warnings.md](docs/trial-warnings.md) for the modifier list and how to update it.
+
 <p align="center"><img src="docs/expedition-box.png" alt="Expedition choices over the game" width="400"> <img src="docs/expedition-history.png" alt="Expedition history in the Tracker" width="480"></p>
 
 ### Sales tracker, Alt+K

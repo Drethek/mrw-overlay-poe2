@@ -672,7 +672,7 @@ func (s *AppService) positionOverlayWindow(window application.Window) {
 func (s *AppService) confineWindows() {
 	s.confineOnce.Do(func() {
 		application.InvokeSync(func() {
-			for _, w := range []application.Window{s.overlayWindow, s.marketWindow, s.craftWindow, s.expeditionWindow} {
+			for _, w := range []application.Window{s.overlayWindow, s.marketWindow, s.craftWindow, s.expeditionWindow, s.trialWindow} {
 				if w != nil {
 					overlay.Confine(uintptr(w.NativeWindow()))
 				}
@@ -698,12 +698,16 @@ func (s *AppService) watchGameFocus() {
 		if game || overlay.WindowPID(fg) == own {
 			continue
 		}
-		for _, w := range []application.Window{s.overlayWindow, s.marketWindow, s.craftWindow, s.expeditionWindow, s.earningsWindow} {
+		for _, w := range []application.Window{s.overlayWindow, s.marketWindow, s.craftWindow, s.expeditionWindow, s.trialWindow, s.earningsWindow} {
 			if w == s.earningsWindow && s.earningsPlacing.Load() {
 				continue // being dragged into place from the tracker
 			}
 			if w == s.expeditionWindow {
 				s.hideExpedition() // drops the labels before the window goes
+				continue
+			}
+			if w == s.trialWindow {
+				s.hideTrial()
 				continue
 			}
 			if w != nil && w.IsVisible() {
