@@ -129,6 +129,9 @@ type Settings struct {
 	// of rewards checked at the current altar. The screen is read only
 	// when it is pressed.
 	RitualHotkey string `json:"ritual_hotkey"`
+	// AnointHotkey opens the market window on its anoint lookup. No key by
+	// default: the lookup is always one tab away in the market.
+	AnointHotkey string `json:"anoint_hotkey"`
 }
 
 // The loot box's lines, in the order it shows them: the scan's state, the
@@ -218,7 +221,7 @@ func (s Settings) uses(key string) bool {
 // DistinctHotkeys reports whether every shortcut differs from the others.
 func (s Settings) DistinctHotkeys() error {
 	seen := map[string]bool{}
-	keys := []string{s.Hotkey, s.MarketHotkey, s.CraftHotkey, s.HideHotkey, s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey, s.TrialHotkey, s.RitualHotkey, s.PanelHotkey}
+	keys := []string{s.Hotkey, s.MarketHotkey, s.CraftHotkey, s.HideHotkey, s.ExpeditionHotkey, s.TrackerHotkey, s.ExpeditionUndoHotkey, s.ExpeditionResetHotkey, s.InventoryScanHotkey, s.SpeedrunHotkey, s.TrialHotkey, s.RitualHotkey, s.AnointHotkey, s.PanelHotkey}
 	for _, c := range s.Commands {
 		keys = append(keys, c.Hotkey)
 	}
@@ -310,6 +313,7 @@ func (s *Settings) Normalize() {
 		s.ExpeditionUndoHotkey = ""
 	}
 	s.ExpeditionResetHotkey = strings.TrimSpace(s.ExpeditionResetHotkey)
+	s.AnointHotkey = strings.TrimSpace(s.AnointHotkey)
 	if !slices.Contains(InventoryScanModes, s.InventoryScan) {
 		s.InventoryScan = ScanOff
 	}

@@ -429,6 +429,12 @@ export interface Settings {
      * when it is pressed.
      */
     "ritual_hotkey": string;
+
+    /**
+     * AnointHotkey opens the market window on its anoint lookup. No key by
+     * default: the lookup is always one tab away in the market.
+     */
+    "anoint_hotkey": string;
 }
 
 /**

@@ -7,6 +7,7 @@ export {
 };
 
 export type {
+    AnointResults,
     BrowserLinkStatus,
     CampaignStatusView,
     ChromiumBrowser,
